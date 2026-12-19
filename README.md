@@ -109,7 +109,7 @@ O `run_privileged()` em `core/android_bridge.py` escolhe o caminho na ordem:
 **MODO ROOT / MODO SHIZUKU / MODO NÃO-ROOT** no card de Ambiente e as linhas
 *Fluxo com root* / *Fluxo sem root* no card **Integração Android**.
 
-> **Projeto Mobile oficial:** [MALUMA-KITCHEN-MOBILE-ICECREAM](https://github.com/SaneHyuke/MALUMA-KITCHEN-MOBILE-ICECREAM) (app web React/Vite do Maluma Kitchen Mobile).
+> **Projeto Mobile oficial:** [MALUMA-KITCHEN-MOBILE-ICECREAM](https://github.com/SaneHyuke/MALUMA-KITCHEN-MOBILE-ICECREAM) (app Android nativo Kotlin/Gradle do Maluma Kitchen Mobile, Android 13–18).
 
 ### Empacotamento Android (assets, tema e ícone)
 
