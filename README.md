@@ -109,6 +109,8 @@ O `run_privileged()` em `core/android_bridge.py` escolhe o caminho na ordem:
 **MODO ROOT / MODO SHIZUKU / MODO NÃO-ROOT** no card de Ambiente e as linhas
 *Fluxo com root* / *Fluxo sem root* no card **Integração Android**.
 
+> **Projeto Mobile oficial:** [MALUMA-KITCHEN-MOBILE-ICECREAM](https://github.com/SaneHyuke/MALUMA-KITCHEN-MOBILE-ICECREAM) (app web React/Vite do Maluma Kitchen Mobile).
+
 ### Empacotamento Android (assets, tema e ícone)
 
 O `pyside6-android-deploy` usa o buildozer, cujo `source.include_exts` padrão é
