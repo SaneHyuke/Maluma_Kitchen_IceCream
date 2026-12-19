@@ -1,0 +1,13 @@
+# Android APK — build delegado ao repo Maluma_Kitchen_Mobile (workflow reutilizável).
+# APK compatível com Android 13 (API 33) até Android 18 (API 38), arm64-v8a.
+name: Build Android (APK)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    uses: SaneHyuke/Maluma_Kitchen_Mobile/.github/workflows/build-android-apk.yml@IceCream
+    with:
+      source_repo: "SaneHyuke/Maluma_Kitchen_IceCream"
+      source_ref: "IceCream"
