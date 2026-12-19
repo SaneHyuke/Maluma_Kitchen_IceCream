@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "description": "Exemplo do formato v2. O manifesto real (com URLs e sha256) é binaries/manifest.json.",
+  "tools": {
+    "magiskboot": {
+      "category": "boot",
+      "description": "Unpack/repack de boot.img",
+      "required": true,
+      "platforms": {
+        "windows": {
+          "url": "https://example.invalid/magiskboot.exe",
+          "sha256": "<sha256 do arquivo instalado>"
+        },
+        "linux_x64": {
+          "url": "https://github.com/topjohnwu/Magisk/releases/download/v31.1/Magisk-v31.1.apk",
+          "archive": "zip",
+          "member": "lib/x86_64/libmagiskboot.so",
+          "sha256": "<sha256 do libmagiskboot.so extraído>"
+        },
+        "android_arm64": ""
+      }
+    }
+  }
+}

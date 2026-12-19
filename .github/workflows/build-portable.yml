@@ -1,0 +1,137 @@
+name: Build Portable
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-win:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+      - name: Build Windows package
+        shell: pwsh
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --name MALUMA-KITCHEN-ICECREAM `
+            --add-data "assets;assets" `
+            --add-data "locales;locales" `
+            --add-data "binaries;binaries" `
+            main.py
+          Compress-Archive -Path "dist/MALUMA-KITCHEN-ICECREAM/*" -DestinationPath "MALUMA-KITCHEN-ICECREAM-win-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MALUMA-KITCHEN-ICECREAM-win-x64
+          path: MALUMA-KITCHEN-ICECREAM-win-x64.zip
+          if-no-files-found: error
+
+  build-linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-22.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+      - name: Build Linux package
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --name MALUMA-KITCHEN-ICECREAM \
+            --add-data "assets:assets" \
+            --add-data "locales:locales" \
+            --add-data "binaries:binaries" \
+            main.py
+          tar -C dist -czf MALUMA-KITCHEN-ICECREAM-linux-${{ matrix.arch }}-portable.tar.gz MALUMA-KITCHEN-ICECREAM
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MALUMA-KITCHEN-ICECREAM-linux-${{ matrix.arch }}
+          path: MALUMA-KITCHEN-ICECREAM-linux-${{ matrix.arch }}-portable.tar.gz
+          if-no-files-found: error
+
+  build-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x64
+          - runner: macos-latest
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+      - name: Build macOS package
+        run: |
+          python -m PyInstaller --noconfirm --clean --windowed --name MALUMA-KITCHEN-ICECREAM \
+            --add-data "assets:assets" \
+            --add-data "locales:locales" \
+            --add-data "binaries:binaries" \
+            main.py
+          tar -C dist -czf MALUMA-KITCHEN-ICECREAM-macos-${{ matrix.arch }}.tar.gz MALUMA-KITCHEN-ICECREAM
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MALUMA-KITCHEN-ICECREAM-macos-${{ matrix.arch }}
+          path: MALUMA-KITCHEN-ICECREAM-macos-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+
+  release:
+    needs: [build-win, build-linux, build-macos]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MALUMA-KITCHEN-ICECREAM-*
+          merge-multiple: true
+          path: release-artifacts
+      - name: List artifacts
+        run: find release-artifacts -type f -maxdepth 5 | sort || true
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Maluma Kitchen IceCream ${{ github.ref_name }}
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+          fail_on_unmatched_files: false
+          files: |
+            release-artifacts/**/*.zip
+            release-artifacts/**/*.tar.gz
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

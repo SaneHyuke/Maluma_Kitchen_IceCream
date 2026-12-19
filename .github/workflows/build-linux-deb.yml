@@ -1,0 +1,81 @@
+name: Build Linux (.deb)
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+jobs:
+  build-linux-deb:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libgl1 libegl1 libxkbcommon-x11-0 libxcb-cursor0 \
+            libdbus-1-3 libfontconfig1 libgtk-3-0
+
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pyinstaller
+
+      - name: Fetch platform binaries
+        run: python3 scripts/fetch_binaries.py
+
+      - name: Build Linux app (PyInstaller)
+        run: |
+          pyinstaller --noconfirm --clean --windowed --name MALUMA-KITCHEN-ICECREAM \
+            --add-data "locales:locales" \
+            --add-data "assets:assets" \
+            --add-data "plugins:plugins" \
+            --add-data "binaries:binaries" \
+            main.py
+
+      - name: Build .deb package
+        run: |
+          chmod +x scripts/build_deb_qt.sh
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "$GITHUB_REF_NAME" ] || [ "$VERSION" = "main" ]; then VERSION="26.1"; fi
+          ./scripts/build_deb_qt.sh "$VERSION"
+          ls -la dist/
+
+      - name: Package portable TAR.GZ (no .deb)
+        run: |
+          mkdir -p dist/portable
+          cp -r dist/MALUMA-KITCHEN-ICECREAM dist/portable/
+          cp scripts/install_linux.sh dist/portable/
+          mkdir -p dist/portable/assets/icons
+          cp assets/icons/maluma-kitchen-icecream.png dist/portable/assets/icons/
+          tar -C dist/portable -czf dist/MALUMA-KITCHEN-ICECREAM-linux-x64-portable.tar.gz .
+          ls -lh dist/
+
+      - name: Build single-file executable
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name MALUMA-KITCHEN-ICECREAM-linux-x64 \
+            --add-data "locales:locales" \
+            --add-data "assets:assets" \
+            --add-data "plugins:plugins" \
+            --add-data "binaries:binaries" \
+            main.py
+          chmod +x dist/MALUMA-KITCHEN-ICECREAM-linux-x64
+          ls -lh dist/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MALUMA-KITCHEN-ICECREAM-linux
+          if-no-files-found: warn
+          path: |
+            dist/*.deb
+            dist/*.tar.gz
+            dist/MALUMA-KITCHEN-ICECREAM-linux-x64

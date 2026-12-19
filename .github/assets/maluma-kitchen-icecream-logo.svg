@@ -1,0 +1,47 @@
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="logoBg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#1A2622;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0B120F;stop-opacity:1" />
+    </linearGradient>
+    <clipPath id="coneClip">
+      <polygon points="40,63.5 88,63.5 64,109.5" />
+    </clipPath>
+  </defs>
+
+  <!-- Background rounded square -->
+  <rect x="2" y="2" width="124" height="124" rx="26" fill="url(#logoBg)" stroke="#2E423B" stroke-width="1.5"/>
+
+  <!-- Cone -->
+  <polygon points="40,63.5 88,63.5 64,109.5" fill="#D9A05B"/>
+  <g clip-path="url(#coneClip)" stroke="#B57E3E" stroke-width="1.2">
+    <line x1="32" y1="63.5" x2="57" y2="109.5"/>
+    <line x1="48" y1="63.5" x2="73" y2="109.5"/>
+    <line x1="64" y1="63.5" x2="89" y2="109.5"/>
+    <line x1="80" y1="63.5" x2="105" y2="109.5"/>
+    <line x1="96" y1="63.5" x2="121" y2="109.5"/>
+    <line x1="96" y1="63.5" x2="71" y2="109.5"/>
+    <line x1="80" y1="63.5" x2="55" y2="109.5"/>
+    <line x1="64" y1="63.5" x2="39" y2="109.5"/>
+    <line x1="48" y1="63.5" x2="23" y2="109.5"/>
+  </g>
+
+  <!-- Scoop -->
+  <circle cx="64" cy="49" r="26" fill="#52DFB0"/>
+  <circle cx="47" cy="68" r="6" fill="#52DFB0"/>
+  <circle cx="59" cy="71" r="7.5" fill="#52DFB0"/>
+  <circle cx="72" cy="70" r="6" fill="#52DFB0"/>
+  <circle cx="82" cy="67" r="5" fill="#52DFB0"/>
+  <ellipse cx="54" cy="40" rx="8" ry="5" fill="#FFFFFF" opacity="0.28"/>
+
+  <!-- Sprinkles -->
+  <rect x="50" y="46" width="9" height="3" rx="1.5" fill="#FFFFFF" transform="rotate(35 54 47)"/>
+  <rect x="66" y="38" width="9" height="3" rx="1.5" fill="#FFD166" transform="rotate(-30 70 39)"/>
+  <rect x="70" y="52" width="9" height="3" rx="1.5" fill="#FF8FAB" transform="rotate(-30 74 53)"/>
+  <rect x="57" y="55" width="9" height="3" rx="1.5" fill="#7BD3FF" transform="rotate(35 61 56)"/>
+
+  <!-- Cherry -->
+  <path d="M75 22 Q82 15 86 19" fill="none" stroke="#3E7C4F" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="75" cy="26" r="6.5" fill="#FF5A76"/>
+  <circle cx="72.5" cy="23.5" r="2" fill="#FFFFFF" opacity="0.65"/>
+</svg>

@@ -1,0 +1,86 @@
+<svg width="850" height="260" viewBox="0 0 850 260" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Background gradient -->
+    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#0B0F17;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#111827;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0B0F17;stop-opacity:1" />
+    </linearGradient>
+    
+    <!-- Material 3 Expressive gradient (mint) -->
+    <linearGradient id="mintGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#52DFB0;stop-opacity:0.8" />
+      <stop offset="100%" style="stop-color:#3BC19B;stop-opacity:0.6" />
+    </linearGradient>
+    
+    <!-- Cyberpunk cyan gradient -->
+    <linearGradient id="cyanGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#00F0FF;stop-opacity:0.7" />
+      <stop offset="100%" style="stop-color:#00D0DD;stop-opacity:0.5" />
+    </linearGradient>
+    
+    <!-- Cyberpunk purple gradient -->
+    <linearGradient id="purpleGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#A855F7;stop-opacity:0.6" />
+      <stop offset="100%" style="stop-color:#8B5CF6;stop-opacity:0.4" />
+    </linearGradient>
+    
+    <!-- Glow filter -->
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+    <!-- Subtle grid pattern -->
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#52DFB0" stroke-width="0.5" opacity="0.1"/>
+    </pattern>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="850" height="260" fill="url(#bgGradient)" rx="12" ry="12"/>
+  
+  <!-- Subtle grid overlay -->
+  <rect width="850" height="260" fill="url(#grid)" rx="12" ry="12" opacity="0.3"/>
+  
+  <!-- Decorative accent lines -->
+  <path d="M 0 180 Q 200 160 425 170 T 850 165" stroke="url(#mintGradient)" stroke-width="2" fill="none" opacity="0.4"/>
+  <path d="M 0 200 Q 250 185 425 195 T 850 190" stroke="url(#cyanGradient)" stroke-width="1.5" fill="none" opacity="0.3"/>
+  <path d="M 0 220 Q 150 210 425 215 T 850 210" stroke="url(#purpleGradient)" stroke-width="1" fill="none" opacity="0.25"/>
+  
+  <!-- Decorative accent bars on sides -->
+  <rect x="0" y="0" width="4" height="260" fill="url(#mintGradient)" opacity="0.6" rx="2"/>
+  <rect x="846" y="0" width="4" height="260" fill="url(#cyanGradient)" opacity="0.6" rx="2"/>
+  
+  <!-- Main title -->
+  <text x="425" y="100" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="42" fill="#52DFB0" filter="url(#glow)">
+    MALUMA KITCHEN ICECREAM
+  </text>
+  
+  <!-- Subtitle -->
+  <text x="425" y="140" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-weight="500" font-size="18" fill="#E5E7EB">
+    Multiplatform Android ROM Kitchen • Python 3.11+ &amp; PySide6
+  </text>
+  
+  <!-- Divider line -->
+  <line x1="200" y1="155" x2="650" y2="155" stroke="#52DFB0" stroke-width="1" opacity="0.4"/>
+  
+  <!-- Technical highlights footer -->
+  <text x="425" y="185" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-weight="400" font-size="13" fill="#9CA3AF">
+    Windows • Linux (.deb / Portable) • Android
+  </text>
+  
+  <text x="425" y="205" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-weight="400" font-size="13" fill="#9CA3AF">
+    EROFS • EXT4 • F2FS • Super.img • AVB2
+  </text>
+  
+  <!-- Small accent dots -->
+  <circle cx="425" cy="230" r="3" fill="#52DFB0" opacity="0.8"/>
+  <circle cx="440" cy="230" r="2" fill="#00F0FF" opacity="0.7"/>
+  <circle cx="452" cy="230" r="2" fill="#A855F7" opacity="0.6"/>
+  <circle cx="410" cy="230" r="2" fill="#00F0FF" opacity="0.7"/>
+  <circle cx="398" cy="230" r="2" fill="#A855F7" opacity="0.6"/>
+</svg>
