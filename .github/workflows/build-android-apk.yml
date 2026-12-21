@@ -1,9 +1,12 @@
 # Android APK via Qt for Android (pyside6-android-deploy + buildozer/python-for-android).
 #
-# PySide6/Shiboken6 Android wheels are published on download.qt.io. 6.10.3 is
-# the newest release that still ships both wheels separately (newer releases
-# only publish the combined pyside6 wheel, which the deploy tool cannot use as
-# the shiboken6 input). Keep PYSIDE_VERSION in sync with the wheels below.
+# PySide6/Shiboken6 Android wheels are published on download.qt.io. The wheel
+# ABI must match the CPython built by python-for-android (p4a):
+#   6.12.1 (cp310-abi3 wheels) -> libpython3.14.so, deploy pins p4a v2026.05.09
+#   (python3 recipe 3.14.2) and NDK r28c (16 KB page alignment).
+# Older 6.10.3 wheels were cp311 and needed libpython3.11.so while its deploy
+# script pulled a newer p4a building 3.14.2, which crashed the APK on startup.
+# Keep PYSIDE_VERSION and the wheel file names below in sync.
 name: Build Android (APK)
 
 on:
@@ -11,10 +14,10 @@ on:
   workflow_call:
 
 env:
-  PYSIDE_VERSION: "6.10.3"
+  PYSIDE_VERSION: "6.12.1"
   ANDROID_WHEEL_ABI: "android_aarch64"
   ANDROID_ARCH: "arm64-v8a"
-  # p4a's develop branch recommends r28c; the Qt wheel only needs a compatible NDK.
+  # PySide6 6.12 deploy expects r28c (16 KB page-aligned LOAD segments).
   ANDROID_NDK_VERSION: "28.2.13676358"
   HOST_PYTHON: "3.11"
   # p4a prepends ccache to CC when available, which breaks libffi's configure.
@@ -91,8 +94,8 @@ jobs:
         run: |
           mkdir -p android-wheels
           BASE="https://download.qt.io/official_releases/QtForPython"
-          PYSIDE_WHEEL="PySide6-${PYSIDE_VERSION}-${PYSIDE_VERSION}-cp311-cp311-${ANDROID_WHEEL_ABI}.whl"
-          SHIBOKEN_WHEEL="shiboken6-${PYSIDE_VERSION}-${PYSIDE_VERSION}-cp311-cp311-${ANDROID_WHEEL_ABI}.whl"
+          PYSIDE_WHEEL="pyside6-${PYSIDE_VERSION}-${PYSIDE_VERSION}-cp310-abi3-${ANDROID_WHEEL_ABI}.whl"
+          SHIBOKEN_WHEEL="shiboken6-${PYSIDE_VERSION}-${PYSIDE_VERSION}-cp310-abi3-${ANDROID_WHEEL_ABI}.whl"
           [ -f "android-wheels/$PYSIDE_WHEEL" ] || \
             curl -fL --retry 3 -o "android-wheels/$PYSIDE_WHEEL" "$BASE/pyside6/$PYSIDE_WHEEL"
           [ -f "android-wheels/$SHIBOKEN_WHEEL" ] || \
@@ -117,7 +120,7 @@ jobs:
           pyside6-android-deploy \
             -c pysidedeploy.spec \
             --name "MalumaKitchenIceCream" \
-            --wheel-pyside "$(ls android-wheels/PySide6-*.whl)" \
+            --wheel-pyside "$(ls android-wheels/pyside6-*.whl)" \
             --wheel-shiboken "$(ls android-wheels/shiboken6-*.whl)" \
             --ndk-path "$ANDROID_NDK_PATH" \
             --sdk-path "$ANDROID_HOME" \
@@ -141,6 +144,11 @@ jobs:
           mkdir -p dist
           cp -v "$APK" dist/
           ls -la dist
+
+      - name: Verify APK native ABI
+        # Falha se as extensões Qt/PySide6 exigirem outra libpython3.x.so ou
+        # alguma biblioteca não-sistema ausente (causa de fechamento no Android).
+        run: python3 scripts/verify_android_apk.py dist/*.apk
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

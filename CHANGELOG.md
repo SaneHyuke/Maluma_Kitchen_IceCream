@@ -24,14 +24,23 @@ Todas as mudanças notáveis do MALUMA KITCHEN ICECREAM. Formato inspirado em
 ### Alterado
 - **PySide6>=6.6.0,<6.7.0** fixado nos requisitos (`pyproject.toml`,
   `requirements.txt`): `pip install "PySide6>=6.6.0,<6.7.0"` (instala a
-  série 6.6.x, ex.: 6.6.3.1). O workflow Android continua fixando
-  `PySide6==6.10.3` (wheels separadas).
+  série 6.6.x, ex.: 6.6.3.1). O workflow Android fixa `PySide6==6.12.1`
+  (wheels separadas `cp310-abi3` + NDK r28c, alinhadas com o Python 3.14.2
+  do python-for-android).
 - **Renomeado para MALUMA KITCHEN ICECREAM v1.0.0** em toda a UI, locales,
   workflows, empacotamento e scripts de instalação (executável
   `MALUMA-KITCHEN-ICECREAM`, pacote `maluma-kitchen-icecream`), com nova
   logo/splash de sorvete e `VERSION = "1.0.0"`.
 
 ### Corrigido
+- **APK Android fechava sozinho ao abrir (One UI 7/Android 15)**: o workflow
+  usava PySide6 6.10.3 (wheels `cp311`, que exigem `libpython3.11.so`), mas o
+  `pyside6-android-deploy` puxava python-for-android atualizado que compilava
+  Python 3.14.2 (`libpython3.14.so`); o `dlopen` de `QtCore.abi3.so` falhava no
+  início. Atualizado para PySide6 6.12.1 (`cp310-abi3`, ligado a
+  `libpython3.14.so`), NDK r28c (LOADs alinhados a 16 KB) e adicionada a
+  verificação `scripts/verify_android_apk.py` no CI, que falha se a
+  `libpython` ou bibliotecas nativas não baterem.
 - **Build Android APK e release**: `build-android-apk.yml` voltou a construir o
   APK diretamente neste repositório (Qt for Android, nome
   `MalumaKitchenIceCream`, embed de assets/ícone e binários `android_arm64`)

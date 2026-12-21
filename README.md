@@ -132,6 +132,13 @@ python3 scripts/make_android_spec.py      # gera pysidedeploy.spec com o ícone 
 - `make_android_spec.py` cria `pysidedeploy.spec` apontando `[app] icon` para
   `assets/icons/maluma-kitchen-icecream.png` (sem isso o launcher usa o ícone do PySide).
   O deploy é chamado com `-c pysidedeploy.spec`.
+- `verify_android_apk.py` roda depois do build e inspeciona
+  `lib/arm64-v8a/*.so`: falha se as extensões PySide6 exigirem uma
+  `libpython3.x.so` diferente da empacotada (descasamento entre a wheel e o
+  python-for-android) ou se faltar alguma biblioteca não-sistema. O workflow
+  Android usa **PySide6 6.12.1** (`pyside6`/`shiboken6` `cp310-abi3`, NDK r28c),
+  cujas wheels linkam contra `libpython3.14.so`, a mesma do Python 3.14.2
+  compilado pelo p4a, e reporta bibliotecas fora do alinhamento de 16 KB.
 
 ### Interface no celular
 
