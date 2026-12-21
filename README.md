@@ -4,9 +4,10 @@
   <img src=".github/assets/maluma-kitchen-icecream-banner.svg" alt="Maluma Kitchen IceCream Banner" width="850">
 </div>
 
-[![Build Windows](https://github.com/SaneHyuke/Maluma-Kitchen-IceCream-/actions/workflows/build-windows.yml/badge.svg)](https://github.com/SaneHyuke/Maluma-Kitchen-IceCream-/actions/workflows/build-windows.yml)
-[![Build Linux (.deb)](https://github.com/SaneHyuke/Maluma-Kitchen-IceCream-/actions/workflows/build-linux-deb.yml/badge.svg)](https://github.com/SaneHyuke/Maluma-Kitchen-IceCream-/actions/workflows/build-linux-deb.yml)
-[![Release](https://github.com/SaneHyuke/Maluma-Kitchen-IceCream-/actions/workflows/release.yml/badge.svg)](https://github.com/SaneHyuke/Maluma-Kitchen-IceCream-/actions/workflows/release.yml)
+[![Build Windows](https://github.com/SaneHyuke/Maluma_Kitchen_IceCream/actions/workflows/build-windows.yml/badge.svg)](https://github.com/SaneHyuke/Maluma_Kitchen_IceCream/actions/workflows/build-windows.yml)
+[![Build Linux (.deb)](https://github.com/SaneHyuke/Maluma_Kitchen_IceCream/actions/workflows/build-linux-deb.yml/badge.svg)](https://github.com/SaneHyuke/Maluma_Kitchen_IceCream/actions/workflows/build-linux-deb.yml)
+[![Build Android (APK)](https://github.com/SaneHyuke/Maluma_Kitchen_IceCream/actions/workflows/build-android-apk.yml/badge.svg)](https://github.com/SaneHyuke/Maluma_Kitchen_IceCream/actions/workflows/build-android-apk.yml)
+[![Release](https://github.com/SaneHyuke/Maluma_Kitchen_IceCream/actions/workflows/release.yml/badge.svg)](https://github.com/SaneHyuke/Maluma_Kitchen_IceCream/actions/workflows/release.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![PySide6](https://img.shields.io/badge/UI-PySide6-green.svg)](https://pypi.org/project/PySide6/)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-orange.svg)](LICENSE)
@@ -24,6 +25,7 @@
 - **Extração inteligente (auto-detecção):** `.zip`, `.tar`, `.tar.md5`, `.ozip`, `payload.bin`, `super.img` e imagens `.img`.
 - **Partições / FS:** detecção e extração/repack para **EROFS**, **EXT4** e **F2FS** (via ferramentas externas).
 - **Boot/Kernel:** unpack/repack com `magiskboot`, patch de `fstab` para remover AVB/dm-verity/forceencrypt (com backup).
+- **Device / Vendor Tree:** gera device tree LineageOS/AOSP (`aospdtgen`) e **TWRP** (`twrpdtgen`, a partir de `recovery.img` ou `boot.img`), extrai blobs proprietários (`extract-files.py` + `extract-utils`) e DTB/DTS do kernel.
 - **AVB2/vbmeta:** inspeção (`info_image`), geração de `vbmeta.img` com verificação/hashtree desabilitados e assinatura de partições com hash/hashtree footer via `avbtool` (`core/avb.py`), com chaves de teste AOSP em `assets/keys/`.
 - **Debloater:** catálogo por categoria (Google/Samsung/Xiaomi-MIUI/Facebook), com backup antes de remover.
 - **SELinux/build.prop:** utilitários para leitura/edição segura de `build.prop` e preservação/merge de `fs_config`/`file_contexts`.
@@ -109,7 +111,7 @@ O `run_privileged()` em `core/android_bridge.py` escolhe o caminho na ordem:
 **MODO ROOT / MODO SHIZUKU / MODO NÃO-ROOT** no card de Ambiente e as linhas
 *Fluxo com root* / *Fluxo sem root* no card **Integração Android**.
 
-> **Projeto Mobile oficial:** [MALUMA-KITCHEN-MOBILE-ICECREAM](https://github.com/SaneHyuke/MALUMA-KITCHEN-MOBILE-ICECREAM) (app Android nativo Kotlin/Gradle do Maluma Kitchen Mobile, Android 13–18).
+> **Android/APK:** o próprio repositório gera o APK (arm64-v8a) pelo workflow [`build-android-apk.yml`](.github/workflows/build-android-apk.yml) via Qt for Android (`pyside6-android-deploy`), manualmente ou junto da release.
 
 ### Empacotamento Android (assets, tema e ícone)
 
@@ -209,6 +211,16 @@ Na aba **Boot** da interface (card “AVB2 / vbmeta”) ou via `core/avb.py`:
 
 > Faça backup das imagens antes de aplicar footers: o `avbtool` anexa o rodapé AVB ao próprio arquivo.
 
+## 🌳 Device / Vendor Tree
+
+A aba **Device / Vendor Tree** trabalha sobre o dump do projeto atual (ou uma pasta externa) para gerar:
+- **Device Tree (LineageOS/AOSP):** `aospdtgen`, com saída normalizada em `output/device/<vendor>/<codename>`.
+- **TWRP Device Tree:** `twrpdtgen` a partir de `recovery.img` (ou `boot.img` em dispositivos A/B), com saída normalizada em `output/twrp/device/<vendor>/<codename>`. Requer `cpio` no Linux.
+- **Vendor Blobs:** executa o `extract-files.py` da device tree com o `LineageOS/android_tools_extract-utils` (clonado automaticamente) e monta `output/vendor/<vendor>/<codename>`.
+- **Kernel DT:** extrai DTB/DTS de `boot.img`, `dtbo.img`, `vendor_boot.img` e `recovery.img`.
+
+As ferramentas Python (`aospdtgen`, `twrpdtgen`) e os binários externos são instalados automaticamente na primeira execução.
+
 ## 📱 Perfis de dispositivo
 
 Perfis JSON em `assets/profiles/` (genéricos A-only/A/B/Virtual A/B, Samsung Galaxy
@@ -226,8 +238,9 @@ podem ser importados na hora a partir de um JSON, de um dump do `lpdump` ou de u
 Workflows em `.github/workflows/`:
 - `build-windows.yml`: PyInstaller no Windows (`MALUMA-KITCHEN-ICECREAM`) + artefato ZIP portátil
 - `build-linux-deb.yml`: PyInstaller no Linux (`MALUMA-KITCHEN-ICECREAM`) + pacote `.deb`, portátil `.tar.gz` e executável único
-- `release.yml`: cria Release no GitHub (tag `v*` ou manual, `permissions: contents: write`) e anexa os artefatos
-- `build-android-apk.yml`: Android via Qt for Android (`pyside6-android-deploy`), apenas manual; baixa os binários `android_arm64` antes do deploy
+- `release.yml`: cria Release no GitHub (manual, `permissions: contents: write`) e anexa os artefatos desktop + APK Android opcional
+- `build-android-apk.yml`: Android via Qt for Android (`pyside6-android-deploy`), manual ou chamado pela release; baixa os binários `android_arm64`, embute assets/ícone e gera o APK
+- `build-portable.yml`: em tags `v*` (ou manual) gera portáteis Windows/Linux x64+arm64/macOS e publica na Release
 
 Todos incluem `--add-data` para `locales`, `assets`, `plugins` e `binaries`
 (separador `;` no Windows, `:` no Linux).
@@ -235,8 +248,8 @@ Todos incluem `--add-data` para `locales`, `assets`, `plugins` e `binaries`
 ### Gerar release
 Crie uma tag e envie:
 ```bash
-git tag v26.4
-git push origin v26.4
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 ## ⚠️ Notas importantes (ROM)

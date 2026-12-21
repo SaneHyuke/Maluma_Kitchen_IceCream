@@ -1,13 +1,150 @@
-# Android APK — build delegado ao repo Maluma_Kitchen_Mobile (workflow reutilizável).
-# APK compatível com Android 13 (API 33) até Android 18 (API 38), arm64-v8a.
+# Android APK via Qt for Android (pyside6-android-deploy + buildozer/python-for-android).
+#
+# PySide6/Shiboken6 Android wheels are published on download.qt.io. 6.10.3 is
+# the newest release that still ships both wheels separately (newer releases
+# only publish the combined pyside6 wheel, which the deploy tool cannot use as
+# the shiboken6 input). Keep PYSIDE_VERSION in sync with the wheels below.
 name: Build Android (APK)
 
 on:
   workflow_dispatch:
+  workflow_call:
+
+env:
+  PYSIDE_VERSION: "6.10.3"
+  ANDROID_WHEEL_ABI: "android_aarch64"
+  ANDROID_ARCH: "arm64-v8a"
+  # p4a's develop branch recommends r28c; the Qt wheel only needs a compatible NDK.
+  ANDROID_NDK_VERSION: "28.2.13676358"
+  HOST_PYTHON: "3.11"
+  # p4a prepends ccache to CC when available, which breaks libffi's configure.
+  USE_CCACHE: "0"
 
 jobs:
   build-android:
-    uses: SaneHyuke/Maluma_Kitchen_Mobile/.github/workflows/build-android-apk.yml@IceCream
-    with:
-      source_repo: "SaneHyuke/Maluma_Kitchen_IceCream"
-      source_ref: "IceCream"
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.HOST_PYTHON }}
+
+      - name: Setup Android SDK / NDK
+        run: |
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          SDKMANAGER=$(find "$SDK" -name sdkmanager -type f 2>/dev/null | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager not found in $SDK" >&2
+            exit 1
+          fi
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" \
+            "ndk;${ANDROID_NDK_VERSION}"
+          echo "ANDROID_NDK_PATH=$SDK/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+          # buildozer 1.5.0 still looks for the pre-cmdline-tools layout.
+          mkdir -p "$SDK/tools/bin"
+          for tool in sdkmanager avdmanager; do
+            if [ -x "$(dirname "$SDKMANAGER")/$tool" ]; then
+              ln -sf "$(dirname "$SDKMANAGER")/$tool" "$SDK/tools/bin/$tool"
+            fi
+          done
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            autoconf automake build-essential ccache cmake git libffi-dev \
+            libncurses-dev libssl-dev libtinfo6 libtool ninja-build \
+            pkg-config unzip zip
+          # Some prebuilt Android host tools still link against libtinfo.so.5.
+          if [ ! -e /usr/lib/x86_64-linux-gnu/libtinfo.so.5 ]; then
+            sudo ln -s /usr/lib/x86_64-linux-gnu/libtinfo.so.6 /usr/lib/x86_64-linux-gnu/libtinfo.so.5 || true
+          fi
+          python -m pip install --upgrade pip
+          pip install \
+            "PySide6==${PYSIDE_VERSION}" \
+            jinja2 pkginfo tqdm requests "packaging==24.1" PyYAML
+
+      - name: Cache Android wheels
+        uses: actions/cache@v4
+        with:
+          path: android-wheels
+          key: android-wheels-${{ env.PYSIDE_VERSION }}-${{ env.ANDROID_WHEEL_ABI }}
+
+      - name: Download PySide6 Android wheels
+        run: |
+          mkdir -p android-wheels
+          BASE="https://download.qt.io/official_releases/QtForPython"
+          PYSIDE_WHEEL="PySide6-${PYSIDE_VERSION}-${PYSIDE_VERSION}-cp311-cp311-${ANDROID_WHEEL_ABI}.whl"
+          SHIBOKEN_WHEEL="shiboken6-${PYSIDE_VERSION}-${PYSIDE_VERSION}-cp311-cp311-${ANDROID_WHEEL_ABI}.whl"
+          [ -f "android-wheels/$PYSIDE_WHEEL" ] || \
+            curl -fL --retry 3 -o "android-wheels/$PYSIDE_WHEEL" "$BASE/pyside6/$PYSIDE_WHEEL"
+          [ -f "android-wheels/$SHIBOKEN_WHEEL" ] || \
+            curl -fL --retry 3 -o "android-wheels/$SHIBOKEN_WHEEL" "$BASE/shiboken6/$SHIBOKEN_WHEEL"
+          ls -lh android-wheels
+
+      - name: Fetch Android binaries
+        # O host é Linux x64, mas os binários empacotados no APK são android_arm64.
+        run: python3 scripts/fetch_binaries.py --platform android_arm64
+
+      - name: Embed data files (QSS/locales/keys/profiles)
+        # buildozer só empacota py/png/jpg/kv/atlas/qml/js; .qss e .json ficam
+        # de fora. Geramos core/embedded_assets.py para bundle como .pyc.
+        run: python3 scripts/embed_android_assets.py
+
+      - name: Prepare Android deploy spec (launcher icon)
+        # Cria pysidedeploy.spec com o ícone real do Maluma Kitchen IceCream.
+        run: python3 scripts/make_android_spec.py --name "MalumaKitchenIceCream"
+
+      - name: Build APK (Qt for Android)
+        run: |
+          pyside6-android-deploy \
+            -c pysidedeploy.spec \
+            --name "MalumaKitchenIceCream" \
+            --wheel-pyside "$(ls android-wheels/PySide6-*.whl)" \
+            --wheel-shiboken "$(ls android-wheels/shiboken6-*.whl)" \
+            --ndk-path "$ANDROID_NDK_PATH" \
+            --sdk-path "$ANDROID_HOME" \
+            --extra-ignore-dirs ".git,.github,projects,build,dist,android-wheels,__pycache__" \
+            --extra-modules "QtWidgets" \
+            --keep-deployment-files \
+            --force -v
+
+      - name: Collect APK
+        run: |
+          APK=$(find . -name "*.apk" -not -path "./dist/*" -not -path "./android-wheels/*" -print -quit 2>/dev/null || true)
+          if [ -z "$APK" ]; then
+            echo "::error::Nenhum APK foi gerado pelo buildozer"
+            find . -name config.log -path "*libffi*" -exec sh -c '
+              echo "=== $1"
+              sed -n "/checking whether the C compiler works/,/configure: exit/p" "$1" | head -80
+              grep -n -B3 -A10 -i "error" "$1" | head -120
+            ' _ {} \;
+            exit 1
+          fi
+          mkdir -p dist
+          cp -v "$APK" dist/
+          ls -la dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MALUMA-KITCHEN-ICECREAM-android-arm64-apk
+          if-no-files-found: error
+          path: dist/*.apk

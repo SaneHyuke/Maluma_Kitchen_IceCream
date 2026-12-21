@@ -535,7 +535,7 @@
   "nav.workspace": "Workspace",
   "nav.device_tree": "Device / Vendor Tree",
   "dt.title": "Device / Vendor Tree",
-  "dt.subtitle": "Genera un device tree (aospdtgen) y extrae blobs propietarios desde un dump.",
+  "dt.subtitle": "Genera device trees (aospdtgen/TWRP) y extrae blobs propietarios desde un dump.",
   "dt.source": "Origen del dump",
   "dt.source_mode": "Origen",
   "dt.source_project_work": "Usar work/ del proyecto actual",
@@ -548,7 +548,7 @@
   "dt.opt_device_tree": "Generar Device Tree (aospdtgen)",
   "dt.opt_vendor_blobs": "Extraer Blobs Propietarios (Vendor Tree)",
   "dt.opt_product_odm": "Incluir particiones product/odm",
-  "dt.options_hint": "La extracción de blobs usa el extract-files.py generado en el device tree y extract-utils.",
+  "dt.options_hint": "La extracción de blobs usa el extract-files.py generado en el device tree (aospdtgen) y extract-utils; TWRP usa recovery.img o boot.img.",
   "dt.actions": "Acciones",
   "dt.generate": "Generar Árbol",
   "dt.open_device_out": "Abrir output/device",
@@ -561,8 +561,11 @@
   "dt.error_no_dump": "Selecciona una carpeta de dump válida.",
   "dt.error_dump_missing": "Carpeta de dump no encontrada: {path}",
   "dt.error_no_project": "Selecciona un proyecto o usa una carpeta de dump externa.",
-  "dt.error_choose_action": "Selecciona al menos una acción (Device Tree, Vendor Blobs o Kernel DT).",
+  "dt.error_choose_action": "Selecciona al menos una acción (Device Tree, TWRP Device Tree, Vendor Blobs o Kernel DT).",
   "dt.error_no_device_tree_for_vendor": "No se encontró ningún device tree. Genera el device tree antes de extraer blobs.",
   "dt.error_no_output": "La carpeta de salida aún no está disponible.",
-  "dt.opt_kernel_dt": "Extraer Kernel Device Tree (DTB/DTS de boot/dtbo)"
+  "dt.opt_kernel_dt": "Extraer Kernel Device Tree (DTB/DTS de boot/dtbo)",
+  "dt.opt_twrp_tree": "Generar TWRP Device Tree (twrpdtgen)",
+  "dt.opt_twrp_hint": "Usa recovery.img (o boot.img en dispositivos A/B) del dump; requiere cpio en Linux.",
+  "dt.open_twrp_out": "Abrir output/twrp"
 }

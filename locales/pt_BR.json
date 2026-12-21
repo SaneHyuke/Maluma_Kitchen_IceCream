@@ -535,7 +535,7 @@
   "nav.workspace": "Workspace",
   "nav.device_tree": "Device / Vendor Tree",
   "dt.title": "Device / Vendor Tree",
-  "dt.subtitle": "Gere a device tree (aospdtgen) e extraia blobs proprietários a partir de um dump.",
+  "dt.subtitle": "Gere device trees (aospdtgen/TWRP) e extraia blobs proprietários a partir de um dump.",
   "dt.source": "Origem do dump",
   "dt.source_mode": "Origem",
   "dt.source_project_work": "Usar work/ do projeto atual",
@@ -548,7 +548,7 @@
   "dt.opt_device_tree": "Gerar Device Tree (aospdtgen)",
   "dt.opt_vendor_blobs": "Extrair Blobs Proprietários (Vendor Tree)",
   "dt.opt_product_odm": "Incluir partições product/odm",
-  "dt.options_hint": "A extração de blobs usa o extract-files.py gerado na device tree e o extract-utils.",
+  "dt.options_hint": "A extração de blobs usa o extract-files.py gerado na device tree (aospdtgen) e o extract-utils; a TWRP usa recovery.img ou boot.img.",
   "dt.actions": "Ações",
   "dt.generate": "Gerar Árvore",
   "dt.open_device_out": "Abrir output/device",
@@ -561,8 +561,11 @@
   "dt.error_no_dump": "Selecione uma pasta de dump válida.",
   "dt.error_dump_missing": "Pasta do dump não encontrada: {path}",
   "dt.error_no_project": "Selecione um projeto ou use uma pasta de dump externa.",
-  "dt.error_choose_action": "Selecione ao menos uma ação (Device Tree, Vendor Blobs ou Kernel DT).",
+  "dt.error_choose_action": "Selecione ao menos uma ação (Device Tree, TWRP Device Tree, Vendor Blobs ou Kernel DT).",
   "dt.error_no_device_tree_for_vendor": "Nenhuma device tree encontrada. Gere a device tree antes de extrair blobs.",
   "dt.error_no_output": "Pasta de saída ainda não disponível.",
-  "dt.opt_kernel_dt": "Extrair Kernel Device Tree (DTB/DTS do boot/dtbo)"
+  "dt.opt_kernel_dt": "Extrair Kernel Device Tree (DTB/DTS do boot/dtbo)",
+  "dt.opt_twrp_tree": "Gerar TWRP Device Tree (twrpdtgen)",
+  "dt.opt_twrp_hint": "Usa recovery.img (ou boot.img em dispositivos A/B) do dump; requer cpio no Linux.",
+  "dt.open_twrp_out": "Abrir output/twrp"
 }

@@ -29,6 +29,7 @@ from core.device_tree import (
     extract_kernel_device_tree,
     extract_vendor_blobs,
     generate_device_tree,
+    generate_twrp_device_tree,
     prepare_dump_dir,
 )
 
@@ -55,6 +56,7 @@ class DeviceTreeView(BaseView):
         self._busy = False
         self._last_device_tree_dir = ""
         self._last_vendor_tree_dir = ""
+        self._last_twrp_tree_dir = ""
         self._build()
         self.on_project_changed()
 
@@ -109,6 +111,11 @@ class DeviceTreeView(BaseView):
         self.chk_device_tree.setChecked(True)
         opts_card.add(self.chk_device_tree)
 
+        self.chk_twrp_tree = QCheckBox(t("dt.opt_twrp_tree"))
+        self.chk_twrp_tree.setChecked(False)
+        self.chk_twrp_tree.setToolTip(t("dt.opt_twrp_hint"))
+        opts_card.add(self.chk_twrp_tree)
+
         self.chk_vendor_blobs = QCheckBox(t("dt.opt_vendor_blobs"))
         self.chk_vendor_blobs.setChecked(True)
         opts_card.add(self.chk_vendor_blobs)
@@ -141,6 +148,10 @@ class DeviceTreeView(BaseView):
         self.open_vendor_btn = theme.make_button(t("dt.open_vendor_out"), "tonal", "📁")
         self.open_vendor_btn.clicked.connect(self._open_vendor_output)
         row.addWidget(self.open_vendor_btn)
+
+        self.open_twrp_btn = theme.make_button(t("dt.open_twrp_out"), "tonal", "📁")
+        self.open_twrp_btn.clicked.connect(self._open_twrp_output)
+        row.addWidget(self.open_twrp_btn)
         row.addStretch(1)
         action_card.add_layout(row)
 
@@ -224,9 +235,10 @@ class DeviceTreeView(BaseView):
         if self._busy:
             return
         do_dt = self.chk_device_tree.isChecked()
+        do_twrp = self.chk_twrp_tree.isChecked()
         do_vendor = self.chk_vendor_blobs.isChecked()
         do_kernel = self.chk_kernel_dt.isChecked()
-        if not do_dt and not do_vendor and not do_kernel:
+        if not do_dt and not do_twrp and not do_vendor and not do_kernel:
             self.state.toast(self.t("dt.error_choose_action"))
             return
 
@@ -252,9 +264,11 @@ class DeviceTreeView(BaseView):
 
         device_out = base_out / "device"
         vendor_out = base_out / "vendor"
+        twrp_out = base_out / "twrp"
 
         self._last_device_tree_dir = str(device_out)
         self._last_vendor_tree_dir = str(vendor_out)
+        self._last_twrp_tree_dir = str(twrp_out)
         self.result_label.setText("")
 
         self._set_busy(True, self.t("dt.running"))
@@ -264,6 +278,7 @@ class DeviceTreeView(BaseView):
         def job():
             result_device_dir = ""
             result_vendor_dir = ""
+            result_twrp_dir = ""
             vendor = ""
             codename = ""
             effective_dump = dump_dir
@@ -298,6 +313,16 @@ class DeviceTreeView(BaseView):
                     dt_dir = found
                     result_device_dir = str(found)
 
+            if do_twrp:
+                twrp_res = generate_twrp_device_tree(
+                    effective_dump,
+                    twrp_out,
+                    auto_install=True,
+                )
+                result_twrp_dir = str(Path(twrp_res.device_tree_dir))
+                vendor = twrp_res.vendor or vendor
+                codename = twrp_res.codename or codename
+
             if do_vendor:
                 if dt_dir is None:
                     raise RuntimeError(self.t("dt.error_no_device_tree_for_vendor"))
@@ -321,11 +346,13 @@ class DeviceTreeView(BaseView):
             return {
                 "device_tree_dir": result_device_dir,
                 "vendor_tree_dir": result_vendor_dir,
+                "twrp_tree_dir": result_twrp_dir,
                 "kernel_dt_dir": result_kernel_dir,
                 "vendor": vendor,
                 "codename": codename,
                 "device_out": str(device_out),
                 "vendor_out": str(base_out / "vendor"),
+                "twrp_out": str(twrp_out),
             }
 
         def done(result, error) -> None:
@@ -338,6 +365,7 @@ class DeviceTreeView(BaseView):
             assert isinstance(result, dict)
             self._last_device_tree_dir = result.get("device_out") or self._last_device_tree_dir
             self._last_vendor_tree_dir = result.get("vendor_out") or self._last_vendor_tree_dir
+            self._last_twrp_tree_dir = result.get("twrp_out") or self._last_twrp_tree_dir
             lines = [self.t("dt.done")]
             if result.get("vendor") or result.get("codename"):
                 lines.append(f"{result.get('vendor', '')}/{result.get('codename', '')}")
@@ -345,6 +373,8 @@ class DeviceTreeView(BaseView):
                 lines.append(f"Device: {result['device_tree_dir']}")
             if result.get("vendor_tree_dir"):
                 lines.append(f"Vendor: {result['vendor_tree_dir']}")
+            if result.get("twrp_tree_dir"):
+                lines.append(f"TWRP: {result['twrp_tree_dir']}")
             if result.get("kernel_dt_dir"):
                 lines.append(f"Kernel DT: {result['kernel_dt_dir']}")
             text = "\n".join(lines)
@@ -373,6 +403,19 @@ class DeviceTreeView(BaseView):
         if not path:
             project = self.state.current_project
             path = str(Path(project.output_dir) / "vendor") if project else ""
+        if not path:
+            self.state.toast(self.t("dt.error_no_output"))
+            return
+        try:
+            _open_folder(path)
+        except Exception as exc:
+            self.state.toast(str(exc))
+
+    def _open_twrp_output(self) -> None:
+        path = self._last_twrp_tree_dir
+        if not path:
+            project = self.state.current_project
+            path = str(Path(project.output_dir) / "twrp") if project else ""
         if not path:
             self.state.toast(self.t("dt.error_no_output"))
             return

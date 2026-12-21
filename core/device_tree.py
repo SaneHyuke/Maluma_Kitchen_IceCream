@@ -34,6 +34,7 @@ class DeviceTreeResult:
     command: List[str] = field(default_factory=list)
     logs: List[str] = field(default_factory=list)
     installed_aospdtgen: bool = False
+    installed_twrpdtgen: bool = False
 
 
 def _emit(message: str, log_cb: LogCallback = None, level: str = "info") -> None:
@@ -114,6 +115,47 @@ def _is_aospdtgen_installed(python_exe: Optional[str] = None) -> bool:
         return res.returncode == 0
     except Exception:
         return False
+
+
+def _is_twrpdtgen_installed(python_exe: Optional[str] = None) -> bool:
+    exe = python_exe or _python_exe()
+    if getattr(sys, "frozen", False) and exe in ("python3", "python") and not shutil.which(exe):
+        return False
+    try:
+        res = subprocess.run(
+            [exe, "-c", "import importlib.util,sys;sys.exit(0 if importlib.util.find_spec('twrpdtgen') else 1)"],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        return res.returncode == 0
+    except Exception:
+        return False
+
+
+def install_twrpdtgen(python_exe: Optional[str] = None, log_cb: LogCallback = None) -> bool:
+    exe = python_exe or _python_exe()
+    if _is_twrpdtgen_installed(exe):
+        _emit("twrpdtgen já está instalado.", log_cb)
+        return True
+    _emit("twrpdtgen não encontrado. Instalando via pip...", log_cb, "warning")
+    ok_install = _pip_install("twrpdtgen", exe, log_cb=log_cb)
+    if not ok_install:
+        _emit("Falha ao instalar twrpdtgen via pip.", log_cb, "error")
+        return False
+    ok = _is_twrpdtgen_installed(exe)
+    if ok:
+        _emit("twrpdtgen instalado com sucesso.", log_cb)
+        return True
+    cli = shutil.which("twrpdtgen")
+    if cli:
+        _emit(f"twrpdtgen instalado (CLI): {cli}", log_cb)
+        return True
+    _emit("Instalação concluída, mas o módulo twrpdtgen não foi detectado no Python atual.", log_cb, "error")
+    return False
 
 
 def _pip_install(pkg: str, python_exe: str, log_cb: LogCallback = None) -> bool:
@@ -657,6 +699,124 @@ def generate_device_tree(
         codename=codename,
         command=cmd,
         installed_aospdtgen=installed,
+    )
+
+
+def _find_twrp_image(source: Path) -> Optional[Path]:
+    """Locate the stock recovery/boot image twrpdtgen expects.
+
+    twrpdtgen takes a recovery image (or boot image on A/B devices). Accept
+    either an explicit image file or a dump directory containing the image.
+    """
+    if source.is_file():
+        return source
+    if not source.is_dir():
+        return None
+
+    # Prefer a dedicated recovery image when present, then boot.img for A/B.
+    for name in ("recovery.img", "boot.img"):
+        direct = source / name
+        if direct.is_file():
+            return direct
+    ignored_dirs = {".git", "output", "outputs", "dist", "build", "backup", "_aosp_staging"}
+    for name in ("recovery.img", "boot.img"):
+        for cand in sorted(source.rglob(name)):
+            if cand.is_file() and not any(part in ignored_dirs for part in cand.parts):
+                return cand
+    for pattern in ("recovery*.img", "boot*.img"):
+        matches = sorted(p for p in source.glob(pattern) if p.is_file())
+        if matches:
+            return matches[0]
+    return None
+
+
+def generate_twrp_device_tree(
+    dump_or_image: str | Path,
+    output_dir: str | Path,
+    *,
+    python_exe: Optional[str] = None,
+    auto_install: bool = True,
+    log_cb: LogCallback = None,
+) -> DeviceTreeResult:
+    """Generate a TWRP-compatible device tree using twrpdtgen.
+
+    ``dump_or_image`` may be a path to ``recovery.img``/``boot.img`` or a dump
+    directory containing one of those images. Generated tree is normalized to
+    ``<output_dir>/device/<vendor>/<codename>``.
+    """
+    source = Path(dump_or_image)
+    out = Path(output_dir)
+    if not source.exists():
+        raise FileNotFoundError(f"Dump ou imagem não encontrado: {source}")
+    image = _find_twrp_image(source)
+    if image is None:
+        raise FileNotFoundError(
+            f"Nenhuma imagem recovery.img ou boot.img encontrada em: {source}"
+        )
+    ensure_dir(out)
+
+    exe = python_exe or _python_exe()
+    _emit(f"Python para ferramentas: {exe}", log_cb)
+    installed = False
+    if not _is_twrpdtgen_installed(exe):
+        if auto_install:
+            installed = install_twrpdtgen(exe, log_cb=log_cb)
+            if not installed:
+                raise RuntimeError(
+                    "twrpdtgen não está instalado e a instalação automática falhou. "
+                    "Instale manualmente com: pip install twrpdtgen"
+                )
+        else:
+            raise RuntimeError(
+                "twrpdtgen não está instalado. Instale com: pip install twrpdtgen"
+            )
+
+    cli = shutil.which("twrpdtgen")
+    if _is_twrpdtgen_installed(exe):
+        cmd = [exe, "-m", "twrpdtgen", str(image), "-o", str(out)]
+    elif cli:
+        cmd = [cli, str(image), "-o", str(out)]
+    else:
+        cmd = [exe, "-m", "twrpdtgen", str(image), "-o", str(out)]
+    _emit("Gerando TWRP device tree (twrpdtgen)...", log_cb)
+    _emit(f"Imagem: {image}", log_cb)
+    _emit(f"Saída: {out}", log_cb)
+    res = _run_stream(cmd, cwd=out, log_cb=log_cb)
+    if res.returncode != 0:
+        raise RuntimeError(
+            f"twrpdtgen falhou com código {res.returncode}. Veja os logs acima."
+        )
+
+    dt_dir = _find_device_tree_dir(out)
+    if dt_dir is None:
+        raise RuntimeError(
+            "twrpdtgen terminou, mas a TWRP device tree não foi localizada no diretório de saída."
+        )
+
+    normalized = _normalize_device_tree_output(out, log_cb=log_cb)
+    if normalized is not None:
+        dt_dir = normalized
+    _fix_permissions(dt_dir, log_cb=log_cb)
+    vendor, codename = _parse_vendor_codename(dt_dir)
+    if not vendor or not codename:
+        try:
+            rel_parts = dt_dir.resolve().relative_to(out.resolve()).parts
+            if len(rel_parts) >= 2:
+                vendor, codename = rel_parts[-2], rel_parts[-1]
+        except Exception:
+            pass
+    _emit(f"TWRP device tree pronta: {dt_dir}", log_cb)
+    if vendor or codename:
+        _emit(f"Vendor/Codename detectados: {vendor}/{codename}", log_cb)
+
+    return DeviceTreeResult(
+        dump_dir=str(source),
+        output_dir=str(out),
+        device_tree_dir=str(dt_dir),
+        vendor=vendor,
+        codename=codename,
+        command=cmd,
+        installed_twrpdtgen=installed,
     )
 
 

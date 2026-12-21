@@ -16,6 +16,10 @@ Todas as mudanças notáveis do MALUMA KITCHEN ICECREAM. Formato inspirado em
 - **Release publica o APK Android**: `release.yml` chama
   `build-android-apk.yml` e anexa `*.apk`; novo input `android` (default true)
   para runs manuais, sem bloquear os artefatos desktop se o Android falhar.
+- **TWRP Device Tree** (`twrpdtgen`): a aba **Device / Vendor Tree** ganhou a
+  opção de gerar árvore TWRP a partir de `recovery.img` (ou `boot.img` em
+  dispositivos A/B), com instalação automática via pip, saída normalizada em
+  `output/twrp/device/<vendor>/<codename>` e traduções em pt_BR/en_US/es_ES.
 
 ### Alterado
 - **PySide6>=6.6.0,<6.7.0** fixado nos requisitos (`pyproject.toml`,
@@ -28,6 +32,12 @@ Todas as mudanças notáveis do MALUMA KITCHEN ICECREAM. Formato inspirado em
   logo/splash de sorvete e `VERSION = "1.0.0"`.
 
 ### Corrigido
+- **Build Android APK e release**: `build-android-apk.yml` voltou a construir o
+  APK diretamente neste repositório (Qt for Android, nome
+  `MalumaKitchenIceCream`, embed de assets/ícone e binários `android_arm64`)
+  em vez de delegar a um repositório externo inexistente; `release.yml` voltou
+  a chamar o workflow Android e anexar `*.apk`. Badges/links do README
+  atualizados para `Maluma_Kitchen_IceCream`.
 - **Aba Config (Configurações) espremida/cutada**: a view de Config tinha
   altura natural muito maior que o espaço disponível, o que espremia os cards
   (linhas de ambiente com altura 0) e cortava o conteúdo. Agora o conteúdo da

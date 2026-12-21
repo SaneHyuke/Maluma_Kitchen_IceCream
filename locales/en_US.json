@@ -535,7 +535,7 @@
   "nav.workspace": "Workspace",
   "nav.device_tree": "Device / Vendor Tree",
   "dt.title": "Device / Vendor Tree",
-  "dt.subtitle": "Generate a device tree (aospdtgen) and extract proprietary blobs from a dump.",
+  "dt.subtitle": "Generate device trees (aospdtgen/TWRP) and extract proprietary blobs from a dump.",
   "dt.source": "Dump source",
   "dt.source_mode": "Source",
   "dt.source_project_work": "Use current project work/",
@@ -548,7 +548,7 @@
   "dt.opt_device_tree": "Generate Device Tree (aospdtgen)",
   "dt.opt_vendor_blobs": "Extract Proprietary Blobs (Vendor Tree)",
   "dt.opt_product_odm": "Include product/odm partitions",
-  "dt.options_hint": "Blob extraction uses the device tree's extract-files.py and extract-utils.",
+  "dt.options_hint": "Blob extraction uses the device tree's extract-files.py (aospdtgen) and extract-utils; TWRP uses recovery.img or boot.img.",
   "dt.actions": "Actions",
   "dt.generate": "Generate Tree",
   "dt.open_device_out": "Open output/device",
@@ -561,8 +561,11 @@
   "dt.error_no_dump": "Select a valid dump folder.",
   "dt.error_dump_missing": "Dump folder not found: {path}",
   "dt.error_no_project": "Select a project or use an external dump folder.",
-  "dt.error_choose_action": "Select at least one action (Device Tree, Vendor Blobs, or Kernel DT).",
+  "dt.error_choose_action": "Select at least one action (Device Tree, TWRP Device Tree, Vendor Blobs, or Kernel DT).",
   "dt.error_no_device_tree_for_vendor": "No device tree found. Generate the device tree before extracting blobs.",
   "dt.error_no_output": "Output folder is not available yet.",
-  "dt.opt_kernel_dt": "Extract Kernel Device Tree (DTB/DTS from boot/dtbo)"
+  "dt.opt_kernel_dt": "Extract Kernel Device Tree (DTB/DTS from boot/dtbo)",
+  "dt.opt_twrp_tree": "Generate TWRP Device Tree (twrpdtgen)",
+  "dt.opt_twrp_hint": "Uses recovery.img (or boot.img on A/B devices) from the dump; requires cpio on Linux.",
+  "dt.open_twrp_out": "Open output/twrp"
 }

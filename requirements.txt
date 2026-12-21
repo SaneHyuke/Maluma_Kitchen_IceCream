@@ -4,4 +4,6 @@ requests>=2.32.0
 
 # Device tree generation (LineageOS/AOSP)
 aospdtgen>=0.1.0
+# TWRP device tree generation (twrpdtgen)
+twrpdtgen>=3.0.0
 lz4>=4.0.0
