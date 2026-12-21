@@ -139,6 +139,11 @@ python3 scripts/make_android_spec.py      # gera pysidedeploy.spec com o ícone 
   Android usa **PySide6 6.12.1** (`pyside6`/`shiboken6` `cp310-abi3`, NDK r28c),
   cujas wheels linkam contra `libpython3.14.so`, a mesma do Python 3.14.2
   compilado pelo p4a, e reporta bibliotecas fora do alinhamento de 16 KB.
+- `patch_buildozer_android.py` roda antes do deploy (com `buildozer==1.6.0`
+  pré-instalado para o deploy reaproveitá-lo): filtra build-tools prerelease
+  que o `sdkmanager` rejeita (`build-tools;38.0.0rc2`) e ativa
+  `android.skip_update`, mantendo o SDK fixado no workflow (API 35,
+  build-tools 35.0.0, NDK r28c).
 
 ### Interface no celular
 

@@ -41,6 +41,13 @@ Todas as mudanças notáveis do MALUMA KITCHEN ICECREAM. Formato inspirado em
   `libpython3.14.so`), NDK r28c (LOADs alinhados a 16 KB) e adicionada a
   verificação `scripts/verify_android_apk.py` no CI, que falha se a
   `libpython` ou bibliotecas nativas não baterem.
+- **Build Android no CI (buildozer)**: o buildozer 1.6.0 listava o preview
+  `build-tools;38.0.0-rc2` e, ao normalizar a versão, tentava instalar
+  `build-tools;38.0.0rc2` (nome rejeitado pelo `sdkmanager`). O workflow agora
+  instala `buildozer==1.6.0` antes do deploy e aplica
+  `scripts/patch_buildozer_android.py`: ignora build-tools prerelease e ativa
+  `android.skip_update` para manter os SDKs fixados no CI (API 35,
+  build-tools 35.0.0, NDK r28c).
 - **Build Android APK e release**: `build-android-apk.yml` voltou a construir o
   APK diretamente neste repositório (Qt for Android, nome
   `MalumaKitchenIceCream`, embed de assets/ícone e binários `android_arm64`)

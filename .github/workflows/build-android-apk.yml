@@ -82,7 +82,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install \
             "PySide6==${PYSIDE_VERSION}" \
+            "buildozer==1.6.0" \
             jinja2 pkginfo tqdm requests "packaging==24.1" PyYAML
+
+      - name: Patch buildozer Android SDK handling
+        # pyside6-android-deploy reuses this buildozer==1.6.0 install. Patch it
+        # before deploy so it ignores preview build-tools (sdkmanager rejects
+        # "build-tools;38.0.0rc2") and keeps the pinned SDK we installed above.
+        run: python3 scripts/patch_buildozer_android.py
 
       - name: Cache Android wheels
         uses: actions/cache@v4
