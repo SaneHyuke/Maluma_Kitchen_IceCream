@@ -12,14 +12,13 @@ bit 1 (2) = hashtree (dm-verity) disabled. Logo ``flags=3`` desabilita os dois;
 from __future__ import annotations
 
 import re
-import sys
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Union
 
 from .binary_manager import BinaryManager
 from .config import ASSETS_DIR
 from .logger import get_logger
-from .utils import ensure_dir, run_cmd
+from .utils import ensure_dir, python_executable, run_cmd
 
 log = get_logger()
 
@@ -81,7 +80,7 @@ class AvbManager:
     def _tool_prefix(self) -> List[str]:
         tool = self._resolve_tool()
         if tool.suffix == ".py":
-            return [sys.executable, str(tool)]
+            return [python_executable(), str(tool)]
         return [str(tool)]
 
     def _run(self, args: Sequence[Union[str, int, Path]], check: bool = True):

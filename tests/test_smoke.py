@@ -3,12 +3,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sys
 import tempfile
 import threading
 import unittest
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from unittest import mock
 
 from core.avb import AvbManager, avb_flags
 from core.binary_manager import TOOLS, BinaryManager, normalize_manifest
@@ -298,6 +300,27 @@ class AvbTests(unittest.TestCase):
             key = ASSETS_DIR / "keys" / name
             self.assertTrue(key.is_file(), name)
             self.assertIn("PRIVATE KEY", key.read_text(encoding="utf-8"))
+
+    def test_frozen_app_uses_system_python_for_py_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tool = Path(tmp) / "avbtool.py"
+            tool.write_text("# fake\n", encoding="utf-8")
+            avb = AvbManager(tool_path=tool)
+            with mock.patch.object(sys, "frozen", True, create=True), \
+                    mock.patch.object(sys, "executable", "/opt/MALUMA-KITCHEN-ICECREAM"), \
+                    mock.patch(
+                        "core.utils.shutil.which",
+                        side_effect=lambda name: "/usr/bin/python3" if name == "python3" else None,
+                    ):
+                prefix = avb._tool_prefix()
+            self.assertEqual(prefix, ["/usr/bin/python3", str(tool)])
+
+    def test_non_frozen_app_uses_current_python_for_py_tools(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tool = Path(tmp) / "avbtool.py"
+            tool.write_text("# fake\n", encoding="utf-8")
+            avb = AvbManager(tool_path=tool)
+            self.assertEqual(avb._tool_prefix(), [sys.executable, str(tool)])
 
 
 class DeviceProfileTests(unittest.TestCase):

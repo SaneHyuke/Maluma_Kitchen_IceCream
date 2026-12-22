@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Sequence
 
 from .logger import get_logger
-from .utils import ensure_dir
+from .utils import ensure_dir, python_executable
 
 log = get_logger()
 
@@ -87,14 +87,7 @@ def _run_stream(
 
 
 def _python_exe() -> str:
-    # In PyInstaller frozen builds, sys.executable is the app binary, not Python.
-    if getattr(sys, "frozen", False):
-        for name in ("python3", "python"):
-            p = shutil.which(name)
-            if p:
-                return p
-        return "python3"
-    return sys.executable
+    return python_executable()
 
 
 def _is_aospdtgen_installed(python_exe: Optional[str] = None) -> bool:

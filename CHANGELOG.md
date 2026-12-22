@@ -33,6 +33,12 @@ Todas as mudanças notáveis do MALUMA KITCHEN ICECREAM. Formato inspirado em
   logo/splash de sorvete e `VERSION = "1.0.0"`.
 
 ### Corrigido
+- **Geração de `vbmeta.img` travava no app desktop empacotado**: no build
+  PyInstaller (Linux/Windows), `sys.executable` é o próprio binário do app, então
+  `AvbManager` rodava `MALUMA-KITCHEN-ICECREAM .../avbtool.py make_vbmeta_image`,
+  abrindo uma segunda instância do app em vez de executar o script. Agora
+  `core.utils.python_executable()` usa o `python3`/`python` do sistema quando o
+  app está congelado (mesma estratégia já usada pelo device tree).
 - **APK Android fechava sozinho ao abrir (One UI 7/Android 15)**: o workflow
   usava PySide6 6.10.3 (wheels `cp311`, que exigem `libpython3.11.so`), mas o
   `pyside6-android-deploy` puxava python-for-android atualizado que compilava

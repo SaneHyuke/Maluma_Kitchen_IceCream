@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import List, Optional, Sequence, Union
 
@@ -11,6 +12,21 @@ from .logger import get_logger
 log = get_logger()
 
 Cmd = Sequence[Union[str, Path]]
+
+
+def python_executable() -> str:
+    """Retorna um interpretador Python para executar ferramentas ``.py``.
+
+    Em builds congeladas pelo PyInstaller, ``sys.executable`` é o binário do
+    app, não o Python; nesse caso usa o ``python3``/``python`` do sistema.
+    """
+    if getattr(sys, "frozen", False):
+        for name in ("python3", "python"):
+            path = shutil.which(name)
+            if path:
+                return path
+        return "python3"
+    return sys.executable
 
 
 def run_cmd(
