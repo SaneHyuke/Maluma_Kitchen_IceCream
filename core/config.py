@@ -6,11 +6,15 @@ import os
 import platform
 from pathlib import Path
 
+from .logger import get_logger
+
+log = get_logger()
+
 APP_NAME = "Maluma Kitchen IceCream"
 APP_ID = "com.maluma.kitchen.icecream"
 
-# Versão única: core/__version__.py (paridade verificada por tests/test_version_parity.py).
-from .__version__ import __version__ as VERSION
+# Versão única: core/__version__.py (paridade verificada por testes/test_version_parity.py).
+from .__version__ import DISPLAY_VERSION, __version__ as VERSION
 
 # Root is the repository/app directory (where main.py lives)
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -105,8 +109,8 @@ def _write_if_missing(path: Path, payload: bytes) -> None:
         if not path.exists():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(payload)
-    except Exception:
-        pass
+    except OSError as exc:
+        log.warning("Não foi possível materializar %s: %s", path, exc)
 
 
 def materialize_embedded_assets() -> None:
@@ -130,7 +134,8 @@ def materialize_embedded_assets() -> None:
     for rel, encoded in getattr(embedded, "FILES", {}).items():
         try:
             raw = base64.b64decode(encoded)
-        except Exception:
+        except (ValueError, TypeError) as exc:
+            log.debug("Asset embarcado inválido (%s): %s", rel, exc)
             continue
         if rel.startswith("assets/"):
             target = ASSETS_DIR / rel[len("assets/"):]
@@ -146,14 +151,14 @@ def ensure_app_dirs() -> None:
     for p in (LOCALES_DIR, ASSETS_DIR):
         try:
             p.mkdir(parents=True, exist_ok=True)
-        except Exception:
-            pass
+        except OSError as exc:
+            log.debug("Diretório de dados %s é read-only: %s", p, exc)
     for key in ("windows", "linux_x64", "android_arm64"):
         (BINARIES_DIR / key).mkdir(parents=True, exist_ok=True)
         # also ensure bundled bin dir structure is not required; ignore errors
         try:
             (ROOT_DIR / "binaries" / key).mkdir(parents=True, exist_ok=True)
-        except Exception:
-            pass
+        except OSError as exc:
+            log.debug("Estrutura bundled %s indisponível: %s", key, exc)
     # Restore data files that the Android packaging drops (.qss/json/pem).
     materialize_embedded_assets()

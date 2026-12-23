@@ -423,8 +423,8 @@ def _fix_permissions(root: Path, log_cb: LogCallback = None) -> None:
             try:
                 mode = p.stat().st_mode
                 p.chmod(mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-            except Exception:
-                pass
+            except OSError as exc:
+                _emit(f"chmod em {p} falhou: {exc}", log_cb, "debug")
     _emit(f"Permissões ajustadas em: {root}", log_cb, "debug")
 
 
@@ -445,8 +445,8 @@ def _normalize_device_tree_output(output_dir: Path, log_cb: LogCallback = None) 
     try:
         if dt.resolve() == expected.resolve():
             return dt
-    except Exception:
-        pass
+    except (OSError, ValueError) as exc:
+        log.debug("Comparação de caminhos resolve() indisponível: %s", exc)
 
     parts_lower = [p.lower() for p in dt.parts]
     # Already in a device/<vendor>/<codename> path
@@ -657,8 +657,8 @@ def generate_twrp_device_tree(
             rel_parts = dt_dir.resolve().relative_to(out.resolve()).parts
             if len(rel_parts) >= 2:
                 vendor, codename = rel_parts[-2], rel_parts[-1]
-        except Exception:
-            pass
+        except ValueError as exc:
+            log.debug("Caminho fora do diretório de saída: %s", exc)
     _emit(f"TWRP device tree pronta: {dt_dir}", log_cb)
     if vendor or codename:
         _emit(f"Vendor/Codename detectados: {vendor}/{codename}", log_cb)
@@ -821,8 +821,8 @@ def extract_vendor_blobs(
         if not fallback_dt.exists():
             os.symlink(staged_dt, fallback_dt)
             _emit(f"Symlink compat criado: {fallback_dt} -> {staged_dt}", log_cb, "debug")
-    except Exception:
-        pass
+    except OSError as exc:
+        _emit(f"Symlink compat indisponível ({fallback_dt}): {exc}", log_cb, "debug")
 
     env = os.environ.copy()
     # Make extract-utils importable regardless of shebang handling.

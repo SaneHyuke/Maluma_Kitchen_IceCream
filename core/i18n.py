@@ -5,6 +5,9 @@ from pathlib import Path
 from typing import Dict
 
 from .config import LOCALES_DIR
+from .logger import get_logger
+
+log = get_logger()
 
 
 def _embedded_locales() -> Dict[str, Dict[str, str]]:
@@ -40,8 +43,8 @@ class I18n:
             try:
                 self.messages = json.loads(path.read_text(encoding="utf-8"))
                 return
-            except Exception:
-                pass
+            except (json.JSONDecodeError, OSError) as exc:
+                log.warning("Locale %s inválido (%s); caindo para o próximo fallback", locale, exc)
         embedded = _embedded_locales()
         self.messages = dict(embedded.get(locale) or embedded.get("en_US") or {})
 

@@ -164,8 +164,8 @@ class PatchingManager:
         try:
             for dep in sorted(jar.parent.glob("smali_dep_*.jar")):
                 entries.append(str(dep))
-        except Exception:
-            pass
+        except OSError as exc:
+            log.debug("Dependências smali não listadas em %s: %s", jar.parent, exc)
         return os.pathsep.join(entries)
 
     def _jar_main_class(self, jar: Path, fallback: str) -> str:
@@ -186,8 +186,8 @@ class PatchingManager:
                 return "com.android.tools.smali.baksmali.Main"
             if any(n.startswith("com/android/tools/smali/smali/") for n in names):
                 return "com.android.tools.smali.smali.Main"
-        except Exception:
-            pass
+        except (zipfile.BadZipFile, OSError) as exc:
+            log.debug("Manifesto de %s não legível (%s); usando fallback", jar, exc)
         return fallback
 
     def decompile_dex_jar(self, jar_path: str | Path, out_dir: str | Path, api: Optional[int] = None) -> Dict[str, object]:

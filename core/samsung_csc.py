@@ -93,8 +93,8 @@ def decode_csc_content(data: bytes) -> Tuple[str, str]:
             text = _try_decode_utf8(b64)
             if text:
                 return text, "base64_xml"
-    except Exception:
-        pass
+    except (ValueError, TypeError, UnicodeDecodeError) as exc:
+        log.debug("Decodificação base64 XML descartada: %s", exc)
 
     xor = _decode_samsung_omc_xor(data)
     if xor:

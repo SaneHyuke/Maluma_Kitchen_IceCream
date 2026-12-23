@@ -21,9 +21,11 @@ class UILogHandler(logging.Handler):
         line = self.format(record)
         self.buffer.append(line)
         if self.listener:
+            # O listener da UI nunca pode derrubar o logging; erros de I/O ou
+            # de tipo no callback são engolidos de propósito.
             try:
                 self.listener(line)
-            except Exception:
+            except (OSError, RuntimeError, ValueError, TypeError):
                 pass
 
 

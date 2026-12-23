@@ -49,8 +49,8 @@ class PartitionManager:
                     return "ext4"
                 if "f2fs" in out:
                     return "f2fs"
-            except Exception:
-                pass
+            except OSError as exc:
+                log.debug("`file` não disponível para %s: %s", p, exc)
         return "unknown"
 
     def extract_partition(self, image: str | Path, out_dir: str | Path, fs: Optional[str] = None) -> Dict[str, object]:

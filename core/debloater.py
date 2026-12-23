@@ -98,8 +98,8 @@ class Debloater:
             entry["paths"].append(str(apk))  # type: ignore[union-attr]
             try:
                 entry["size"] = int(entry["size"]) + apk.stat().st_size  # type: ignore[arg-type]
-            except OSError:
-                pass
+            except OSError as exc:
+                log.debug("Tamanho de %s indisponível: %s", apk, exc)
         log.info("Debloater scan: %d packages em %s", len(grouped), root)
         return [grouped[key] for key in sorted(grouped)]
 

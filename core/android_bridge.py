@@ -125,8 +125,8 @@ def shizuku_status() -> Dict[str, object]:
             status.update(available=True, source="app", port=9559)
         finally:
             s.close()
-    except Exception:
-        pass
+    except OSError as exc:
+        log.debug("Shizuku (127.0.0.1:9559) indisponível: %s", exc)
     return status
 
 
@@ -159,8 +159,8 @@ def adb_status() -> Dict[str, object]:
         for line in (proc.stdout or "").splitlines():
             if line.strip() and line.endswith("device"):
                 status["devices"] = int(status["devices"]) + 1
-    except Exception:
-        pass
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        log.debug("adb devices falhou: %s", exc)
     return status
 
 
@@ -270,6 +270,6 @@ def run_privileged(cmd: list[str], prefer: str = "auto") -> subprocess.Completed
                     [shizuku, "run", *cmd],
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
                 )
-            except Exception:
-                pass
+            except (OSError, subprocess.SubprocessError) as exc:
+                log.warning("Shizuku run falhou (%s); caindo para execução direta", exc)
     return subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
