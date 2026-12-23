@@ -12,6 +12,21 @@ from .logger import get_logger
 
 log = get_logger()
 
+# Permissões declaráveis em ``plugin.json`` (chave ``permissions``).
+# Hoje o registro é informativo; o carregador avisa quando uma permissão
+# elevada está presente. A UI de confirmação (P3) usará esta lista para
+# pedir autorização antes de chamar ``register``.
+KNOWN_PERMISSIONS: Dict[str, str] = {
+    "api.read": "Lê o dicionário de API exposto pelo aplicativo.",
+    "api.register_helpers": "Registra funções auxiliares no dicionário de API.",
+    "filesystem.read_project": "Lê arquivos dentro do diretório do projeto aberto.",
+    "filesystem.write_project": "Escreve/altera arquivos dentro do diretório do projeto.",
+    "shell.run": "Executa comandos externos; requer confirmação do usuário.",
+    "network.requests": "Faz requisições de rede; requer confirmação do usuário.",
+}
+
+ELEVATED_PERMISSIONS = {"shell.run", "network.requests", "filesystem.write_project"}
+
 
 @dataclass
 class PluginMeta:
@@ -23,6 +38,7 @@ class PluginMeta:
     enabled: bool = True
     path: str = ""
     hooks: List[str] = field(default_factory=list)
+    permissions: List[str] = field(default_factory=list)
 
 
 class PluginManager:
@@ -50,12 +66,28 @@ class PluginManager:
             if meta_path.exists():
                 try:
                     meta.update(json.loads(meta_path.read_text(encoding="utf-8")))
-                except Exception as e:
+                except (json.JSONDecodeError, OSError) as e:
                     log.warning("Invalid plugin.json in %s: %s", child, e)
-            hooks = []
+            hooks: List[str] = []
             entry_path = child / str(meta.get("entry", "plugin.py"))
             if entry_path.exists():
                 hooks = self._peek_hooks(entry_path)
+            raw_perms = meta.get("permissions", [])
+            permissions: List[str] = []
+            if isinstance(raw_perms, list):
+                for perm in raw_perms:
+                    perm = str(perm)
+                    if perm in KNOWN_PERMISSIONS:
+                        permissions.append(perm)
+                    else:
+                        log.warning("Plugin %s declara permissão desconhecida: %s", child.name, perm)
+            for perm in permissions:
+                if perm in ELEVATED_PERMISSIONS:
+                    log.warning(
+                        "Plugin %s pede permissão elevada '%s'; revise antes de habilitar",
+                        child.name,
+                        perm,
+                    )
             metas.append(PluginMeta(
                 name=str(meta.get("name", child.name)),
                 version=str(meta.get("version", "0.0.0")),
@@ -65,13 +97,15 @@ class PluginManager:
                 enabled=bool(meta.get("enabled", True)),
                 path=str(child),
                 hooks=hooks,
+                permissions=permissions,
             ))
         return metas
 
     def _peek_hooks(self, entry_path: Path) -> List[str]:
         try:
             text = entry_path.read_text(encoding="utf-8", errors="ignore")
-        except Exception:
+        except OSError as exc:
+            log.debug("Hooks de %s não lidos: %s", entry_path, exc)
             return []
         hooks = []
         for name in ("register", "on_project_open", "on_before_build", "on_after_extract", "on_after_build"):
@@ -111,7 +145,18 @@ class PluginManager:
         if hasattr(module, "register") and callable(module.register):
             module.register(api)
 
-        self.loaded[name] = {"meta": meta, "module": module, "path": str(plugin_dir)}
+        raw_perms = meta.get("permissions", [])
+        permissions = [str(p) for p in raw_perms] if isinstance(raw_perms, list) else []
+        for perm in permissions:
+            if perm in ELEVATED_PERMISSIONS:
+                log.warning("Plugin %s carregado com permissão elevada '%s'", name, perm)
+
+        self.loaded[name] = {
+            "meta": meta,
+            "module": module,
+            "path": str(plugin_dir),
+            "permissions": permissions,
+        }
         log.info("Plugin loaded: %s", name)
         return self.loaded[name]
 
