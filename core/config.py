@@ -9,8 +9,8 @@ from pathlib import Path
 APP_NAME = "Maluma Kitchen IceCream"
 APP_ID = "com.maluma.kitchen.icecream"
 
-# Versão do aplicativo (espelhada no pyproject.toml e na tag de release).
-VERSION = "1.0.0"
+# Versão única: core/__version__.py (paridade verificada por tests/test_version_parity.py).
+from .__version__ import __version__ as VERSION
 
 # Root is the repository/app directory (where main.py lives)
 ROOT_DIR = Path(__file__).resolve().parent.parent
