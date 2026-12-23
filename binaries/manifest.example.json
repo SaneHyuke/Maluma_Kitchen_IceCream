@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "description": "Exemplo do formato v2. O manifesto real (com URLs e sha256) é binaries/manifest.json.",
+  "description": "Exemplo do formato v2. O manifesto real (com URLs e sha256) é binaries/manifest.json. Campo opcional require_checksum=false autoriza download sem hash apenas com nota; o modo strict (fetch_binaries.py --strict) rejeita todo download sem sha256 que não tenha essa marcação.",
   "tools": {
     "magiskboot": {
       "category": "boot",
@@ -18,6 +18,20 @@
           "sha256": "<sha256 do libmagiskboot.so extraído>"
         },
         "android_arm64": ""
+      }
+    },
+    "zipalign": {
+      "category": "signing",
+      "description": "Exemplo de ferramenta extraída de archive grande sem hash fixado no membro",
+      "required": true,
+      "platforms": {
+        "linux_x64": {
+          "url": "https://example.invalid/build-tools.zip",
+          "archive": "zip",
+          "member": "android-14/zipalign",
+          "require_checksum": false,
+          "note": "Sem SHA-256 do membro; use --strict apenas quando o checksum puder ser verificado"
+        }
       }
     }
   }

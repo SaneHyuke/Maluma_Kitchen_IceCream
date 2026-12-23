@@ -382,13 +382,17 @@
           "url": "https://dl.google.com/android/repository/build-tools_r34-windows.zip",
           "archive": "zip",
           "member": "android-14/zipalign.exe",
-          "notes": "build-tools grande; sha256 não verificado"
+          "notes": "build-tools grande; sha256 não verificado",
+          "require_checksum": false,
+          "note": "Extraído do archive build-tools; SHA-256 do membro não fixado (require_checksum=false). Use --strict apenas quando todos os checksum puderem ser verificados."
         },
         "linux_x64": {
           "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
           "archive": "zip",
           "member": "android-14/zipalign",
-          "notes": "build-tools grande; sha256 não verificado"
+          "notes": "build-tools grande; sha256 não verificado",
+          "require_checksum": false,
+          "note": "Extraído do archive build-tools; SHA-256 do membro não fixado (require_checksum=false). Use --strict apenas quando todos os checksum puderem ser verificados."
         },
         "android_arm64": {
           "url": "https://raw.githubusercontent.com/rendiix/termux-zipalign/main/prebuilt-binary/arm64-v8a/zipalign",
@@ -405,19 +409,25 @@
           "url": "https://dl.google.com/android/repository/build-tools_r34-windows.zip",
           "archive": "zip",
           "member": "android-14/lib/apksigner.jar",
-          "notes": "build-tools grande; sha256 não verificado"
+          "notes": "build-tools grande; sha256 não verificado",
+          "require_checksum": false,
+          "note": "Extraído do archive build-tools; SHA-256 do membro não fixado (require_checksum=false). Use --strict apenas quando todos os checksum puderem ser verificados."
         },
         "linux_x64": {
           "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
           "archive": "zip",
           "member": "android-14/lib/apksigner.jar",
-          "notes": "build-tools grande; sha256 não verificado"
+          "notes": "build-tools grande; sha256 não verificado",
+          "require_checksum": false,
+          "note": "Extraído do archive build-tools; SHA-256 do membro não fixado (require_checksum=false). Use --strict apenas quando todos os checksum puderem ser verificados."
         },
         "android_arm64": {
           "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
           "archive": "zip",
           "member": "android-14/lib/apksigner.jar",
-          "notes": "build-tools grande; sha256 não verificado"
+          "notes": "build-tools grande; sha256 não verificado",
+          "require_checksum": false,
+          "note": "Extraído do archive build-tools; SHA-256 do membro não fixado (require_checksum=false). Use --strict apenas quando todos os checksum puderem ser verificados."
         }
       }
     },
@@ -485,7 +495,9 @@
           "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
           "archive": "zip",
           "member": "android-14/lib64/libc++.so",
-          "notes": "build-tools grande; sha256 não verificado"
+          "notes": "build-tools grande; sha256 não verificado",
+          "require_checksum": false,
+          "note": "Extraído do archive build-tools; SHA-256 do membro não fixado (require_checksum=false). Use --strict apenas quando todos os checksum puderem ser verificados."
         },
         "android_arm64": ""
       }

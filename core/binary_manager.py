@@ -11,7 +11,7 @@ import stat
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Dict, List, Optional, Tuple
 
 # requests is imported lazily inside download_tool(): importing it at startup
 # costs ~0.6-0.7s and most app launches never download anything.
@@ -229,6 +229,31 @@ def normalize_manifest(data: Dict) -> Dict[str, Dict[str, Dict]]:
     return {p: m for p, m in result.items() if m}
 
 
+def checksum_policy(
+    name: str, spec: Dict, strict: bool = False
+) -> Tuple[Optional[str], bool, Optional[str]]:
+    """Decide a política de SHA-256 para uma especificação de download.
+
+    Retorna ``(expected_sha, ok, motivo)``. Em modo ``strict=True``, spec sem
+    sha256 e sem ``require_checksum: false`` é rejeitada; no modo comum a
+    ausência gera apenas advertência no log (compatibilidade com manifestos
+    antigos e ferramentas extraídas de archives grandes).
+    """
+    expected_sha = (spec.get("sha256") or "").lower() or None
+    opted_out = spec.get("require_checksum", True) is False
+    if expected_sha:
+        return expected_sha, True, None
+    if strict and not opted_out:
+        return None, False, (
+            f"sha256 ausente para {name}: adicione o checksum ao manifesto "
+            'ou declare "require_checksum": false com uma nota de risco'
+        )
+    if opted_out:
+        note = spec.get("note") or spec.get("notes") or "download sem checksum (require_checksum=false)"
+        return None, True, f"{name} baixado sem SHA-256: {note}"
+    return None, True, f"{name} baixado sem SHA-256; recomenda-se adicionar o checksum ao manifesto"
+
+
 @dataclass
 class ToolStatus:
     name: str
@@ -413,6 +438,7 @@ class BinaryManager:
         spec,
         timeout: int = 300,
         on_progress: Optional[ProgressFn] = None,
+        strict_checksum: bool = False,
     ) -> Path:
         """Download/install a tool.
 
@@ -435,6 +461,16 @@ class BinaryManager:
             encoding = spec.get("encoding")
         else:
             url, archive, member, also, expected_sha, encoding = str(spec), None, None, [], None, None
+
+        normalized_spec = spec if isinstance(spec, dict) else {}
+        expected_sha, checksum_ok, policy_reason = checksum_policy(
+            name, normalized_spec, strict=strict_checksum
+        )
+        if strict_checksum and not checksum_ok:
+            raise ValueError(policy_reason)
+        if policy_reason:
+            log.warning("Binário %s: %s", name, policy_reason)
+
         if not url:
             raise ValueError(f"No download URL configured for {name}")
 
@@ -516,8 +552,13 @@ class BinaryManager:
         only: Optional[List[str]] = None,
         force: bool = False,
         on_progress: Optional[NamedProgressFn] = None,
+        strict_checksum: bool = False,
     ) -> List[Path]:
-        """Install missing tools for the target platform from a manifest."""
+        """Install missing tools for the target platform from a manifest.
+
+        ``strict_checksum=True`` rejeita downloads de specs sem SHA-256 (salvo
+        aqueles com ``require_checksum: false`` no manifesto).
+        """
         manifest_path = Path(manifest_path)
         specs = self.manifest_specs(manifest_path, platform_key=platform_key)
         installed: List[Path] = []
@@ -535,7 +576,11 @@ class BinaryManager:
                     on_progress(_name, done, total)
 
             try:
-                installed.append(self.download_tool(name, spec, on_progress=_progress))
+                installed.append(
+                    self.download_tool(
+                        name, spec, on_progress=_progress, strict_checksum=strict_checksum
+                    )
+                )
             except Exception as e:
                 log.error("Failed to download %s: %s", name, e)
         return installed

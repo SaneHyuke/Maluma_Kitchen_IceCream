@@ -38,6 +38,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="lista separada por vírgulas de ferramentas para baixar")
     parser.add_argument("--force", action="store_true", help="rebaixa ferramentas já presentes")
     parser.add_argument("--check", action="store_true", help="apenas mostra o status e sai (exit 1 se faltar ferramenta)")
+    parser.add_argument("--strict", action="store_true",
+                        help="exige SHA-256 em toda spec com URL; rejeita downloads sem checksum (salvo require_checksum=false)")
     args = parser.parse_args(argv)
 
     ensure_app_dirs()
@@ -53,7 +55,7 @@ def main(argv: list[str] | None = None) -> int:
     if not args.check:
         only = [s.strip() for s in args.only.split(",") if s.strip()] if args.only else None
         installed = manager.install_from_manifest(
-            manifest, only=only, force=args.force,
+            manifest, only=only, force=args.force, strict_checksum=args.strict,
             on_progress=lambda name, done, total: print(
                 f"  {name}: {done // (1024 * 1024)}" + (f"/{total // (1024 * 1024)} MB" if total else " MB"),
                 end="\r", flush=True,
