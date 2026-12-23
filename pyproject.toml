@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "maluma-kitchen-icecream"
 version = "1.0.0"
@@ -9,9 +13,40 @@ authors = [{ name = "SaneHyuke", email = "sanehyuke@users.noreply.github.com" }]
 maintainers = [{ name = "SaneHyuke", email = "sanehyuke@users.noreply.github.com" }]
 dependencies = [
   "PySide6>=6.6.0,<6.7.0",
-  "PyYAML>=6.0.1",
   "requests>=2.32.0",
+  "lz4>=4.0.0",
+]
+
+[project.optional-dependencies]
+# Geração de device trees LineageOS/AOSP e TWRP (usados sob demanda).
+device-trees = [
+  "aospdtgen>=0.1.0",
+  "twrpdtgen>=3.0.0",
+]
+build = ["pyinstaller>=6.0"]
+dev = [
+  "ruff>=0.6.0",
+  "pytest>=8.0",
+  "pip-audit>=2.7.0",
 ]
 
 [project.scripts]
 maluma-kitchen-icecream = "ui_qt.app:main"
+
+[tool.setuptools]
+packages = ["core", "ui_qt", "ui_qt.views"]
+
+[tool.setuptools.package-data]
+"ui_qt" = ["*.qss"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+# Portão inicial: só erros de sintaxe/nomes indefinidos. Ampliar a seleção
+# (E/W/F) após a limpeza dos alertas existentes.
+[tool.ruff.lint]
+select = ["E9"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

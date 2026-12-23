@@ -67,11 +67,16 @@ python -m venv .venv
 source .venv/bin/activate  # Linux/macOS
 # .venv\Scripts\activate   # Windows
 pip install -r requirements.txt
+# ou instalação editável com extras:
+# pip install -e .[device-trees]   # aospdtgen + twrpdtgen
+# pip install -e .[dev]            # ruff, pytest, pip-audit (CI)
 ```
 
 ### Executar
 ```bash
 python3 main.py
+# ou pelo entry point do pyproject.toml, após `pip install -e .`:
+maluma-kitchen-icecream
 ```
 
 ## 🐧 Integração Linux sem .deb (portátil)

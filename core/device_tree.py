@@ -153,6 +153,12 @@ def install_twrpdtgen(python_exe: Optional[str] = None, log_cb: LogCallback = No
 
 def _pip_install(pkg: str, python_exe: str, log_cb: LogCallback = None) -> bool:
     """Try to install a package with pip using several fallbacks."""
+    _emit(
+        f"Instalando '{pkg}' em runtime; no desenvolvimento prefira "
+        "`pip install -e .[device-trees]` para declarar a dependência.",
+        log_cb,
+        "warning",
+    )
     candidates: List[List[str]] = [
         [python_exe, "-m", "pip", "install", "--upgrade", "--disable-pip-version-check", pkg],
     ]
