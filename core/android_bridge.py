@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import platform
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
@@ -231,6 +232,20 @@ def request_android_storage_permission_note() -> str:
     return " ".join(notes)
 
 
+def build_su_argv(su_path: str, cmd: List[object]) -> List[str]:
+    """Monta o argv para ``su -c`` sem injeção de shell.
+
+    Cada argumento é citado por ``shlex.join``; metacaracteres (``;``, ``|``,
+    ``$``, `` ` ``, espaços) nunca chegam ao interpretador do `su` como código.
+    """
+    argv = [str(c) for c in cmd]
+    if not argv:
+        raise ValueError("run_privileged: comando vazio")
+    if any("\x00" in arg for arg in argv):
+        raise ValueError("run_privileged: argumento contém NUL")
+    return [str(su_path), "-c", shlex.join(argv)]
+
+
 def run_privileged(cmd: list[str], prefer: str = "auto") -> subprocess.CompletedProcess:
     """Executa `cmd` com privilégio quando disponível (su/Shizuku), senão em modo normal.
 
@@ -238,14 +253,15 @@ def run_privileged(cmd: list[str], prefer: str = "auto") -> subprocess.Completed
     """
     if is_android() and prefer in ("auto", "su") and has_root():
         su_path = root_status().get("su_path") or "su"
-        inner = subprocess.list2cmdline(cmd)
         try:
+            argv = build_su_argv(str(su_path), list(cmd))
+            log.info("Comando privilegiado via su: %s", argv[2])
             return subprocess.run(
-                [str(su_path), "-c", inner],
+                argv,
                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("Falha no caminho su (%s); seguindo sem privilégio.", exc)
     if is_android() and prefer in ("auto", "shizuku") and has_shizuku():
         shizuku = shutil.which("shizuku")
         if shizuku:
