@@ -2,7 +2,7 @@ name: CI Quality
 
 on:
   push:
-    branches: [main, master, "security/**"]
+    branches: [main, master, IceCream, "security/**"]
   pull_request:
 
 jobs:
