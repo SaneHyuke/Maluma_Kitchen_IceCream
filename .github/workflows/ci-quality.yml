@@ -37,7 +37,7 @@ jobs:
       - name: Headless/unit tests (unittest)
         run: python -m unittest discover -s tests -v
 
-      - name: Ruff (portão inicial: erros de sintaxe/nomes)
+      - name: "Ruff (portão inicial: erros de sintaxe/nomes)"
         run: ruff check --select E9 core ui_qt main.py scripts
 
       - name: Dependency audit (não bloqueia o merge)
