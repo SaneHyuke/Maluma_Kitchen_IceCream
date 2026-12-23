@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import shutil
+import stat
 import zipfile
 import tarfile
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Tuple
 
 from .binary_manager import BinaryManager
 from .config import PARTITIONS_COMMON
@@ -12,6 +13,42 @@ from .logger import get_logger
 from .utils import ensure_dir, run_cmd
 
 log = get_logger()
+
+
+def zip_members_safe(zf: zipfile.ZipFile, out: Path) -> Tuple[List[zipfile.ZipInfo], List[str]]:
+    """Separa membros seguros de entradas rejeitadas em um ZIP.
+
+    Rejeita traversal (``../``), caminhos absolutos, links simbólicos e
+    dispositivos (char/block/FIFO) que poderiam escrever fora de ``out``.
+    """
+    root = out.resolve()
+    safe: List[zipfile.ZipInfo] = []
+    rejected: List[str] = []
+    for info in zf.infolist():
+        name = info.filename
+        if not name or name.startswith(("/", "\\")):
+            rejected.append(name)
+            continue
+        if ".." in Path(name).parts:
+            rejected.append(name)
+            continue
+        target = (out / name).resolve()
+        try:
+            target.relative_to(root)
+        except ValueError:
+            rejected.append(name)
+            continue
+        mode = (info.external_attr >> 16) & 0xFFFF
+        if (
+            stat.S_ISLNK(mode)
+            or stat.S_ISCHR(mode)
+            or stat.S_ISBLK(mode)
+            or stat.S_ISFIFO(mode)
+        ):
+            rejected.append(name)
+            continue
+        safe.append(info)
+    return safe, rejected
 
 
 class Extractor:
@@ -62,16 +99,21 @@ class Extractor:
         raise ValueError(f"Unsupported input type for: {src.name}")
 
     def _extract_zip(self, src: Path, out: Path) -> Dict[str, object]:
+        rejected: List[str] = []
         with zipfile.ZipFile(src, "r") as z:
-            z.extractall(out)
-        log.info("ZIP extracted to %s", out)
+            safe_members, rejected = zip_members_safe(z, out)
+            for info in safe_members:
+                z.extract(info, out)
+        for name in rejected:
+            log.warning("Entrada rejeitada no ZIP (traversal/link/dispositivo): %s", name)
+        log.info("ZIP extraído em %s (%d entrada(s) rejeitada(s))", out, len(rejected))
         # Auto-handle payload.bin inside ROM zips.
         payload = next(out.rglob("payload.bin"), None)
         extracted_payload = None
         if payload:
             log.info("payload.bin found inside ZIP, extracting partitions...")
             extracted_payload = self._extract_payload(payload, out / "payload_extracted")
-        return {"type": "zip", "output": str(out), "payload": extracted_payload}
+        return {"type": "zip", "output": str(out), "payload": extracted_payload, "rejected": rejected}
 
     def _extract_tar(self, src: Path, out: Path) -> Dict[str, object]:
         # tar.md5 is a tar with md5 suffix; tarfile can usually open it in stream mode.
