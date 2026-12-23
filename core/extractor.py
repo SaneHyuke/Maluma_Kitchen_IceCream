@@ -94,6 +94,8 @@ class Extractor:
             return self._extract_super(src, out)
         if kind == "partition_img":
             return self._extract_partition_image(src, out)
+        if kind == "lz4":
+            return self._extract_lz4(src, out)
         if kind == "ozip":
             return self._extract_ozip(src, out)
         raise ValueError(f"Unsupported input type for: {src.name}")
