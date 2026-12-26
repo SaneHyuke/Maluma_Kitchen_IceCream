@@ -50,9 +50,7 @@ class CompileView(BaseView):
 
     def __init__(self, state, parent: Optional[QWidget] = None):
         super().__init__(state, parent)
-        self._selected_profile = None
         self._build()
-        self._populate_profiles()
         self._populate_avb_keys()
         self._apply_project_defaults()
 
@@ -62,6 +60,7 @@ class CompileView(BaseView):
         self.tabs = QTabWidget()
         self.tabs.addTab(self._build_build_tab(), self.t("nav.build"))
         self.tabs.addTab(self._build_boot_tab(), self.t("nav.boot"))
+        self.tabs.addTab(self._build_avb_tab(), self.t("avb.title"))
         layout.addWidget(self.tabs)
 
     # =================================================================
@@ -75,7 +74,6 @@ class CompileView(BaseView):
         self.build_tabs.addTab(self._build_zip_page(), self.t("build.mode_package"))
         self.build_tabs.addTab(self._build_tar_page(), "TAR Odin")
         self.build_tabs.addTab(self._build_image_page(), self.t("build.mode_image"))
-        self.build_tabs.addTab(self._build_super_page(), self.t("build.mode_super"))
         layout.addWidget(self.build_tabs)
         return page
 
@@ -158,43 +156,6 @@ class CompileView(BaseView):
         layout.addStretch(1)
         return page
 
-    def _build_super_page(self) -> QWidget:
-        t = self.t
-        page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(8, 8, 8, 8)
-        card = Card()
-        card.add(SectionHeader(t("build.super_section"), glyph="▦"))
-        profile_row = QHBoxLayout()
-        profile_row.addWidget(QLabel(t("profiles.select")))
-        self.profile_combo = QComboBox()
-        self.profile_combo.currentIndexChanged.connect(self._on_profile_changed)
-        profile_row.addWidget(self.profile_combo, 1)
-        import_profile = theme.make_button(t("profiles.import"), "outlined", "⤓")
-        import_profile.clicked.connect(self._import_profile)
-        profile_row.addWidget(import_profile)
-        card.add_layout(profile_row)
-        self.profile_info = muted("")
-        card.add(self.profile_info)
-        self.super_validation = muted("")
-        card.add(self.super_validation)
-        self.super_images = QPlainTextEdit()
-        self.super_images.textChanged.connect(self._update_super_validation)
-        self.super_images.setPlaceholderText(t("build.super_images"))
-        self.super_images.setMaximumHeight(130)
-        card.add(self.super_images)
-        self.super_output = QLineEdit()
-        self.super_output.setPlaceholderText(t("build.super_output"))
-        card.add(path_row(self.super_output, lambda: self.save_file(self.super_output, file_filter="Images (*.img);;All files (*)")))
-        build = theme.make_button(t("build.build_super"), "filled", "▶")
-        build.clicked.connect(self._build_super)
-        card.add(build)
-        self.super_status = muted("")
-        card.add(self.super_status)
-        layout.addWidget(card)
-        layout.addStretch(1)
-        return page
-
     # ---------------- build actions ----------------
     def _fill_images(self) -> None:
         project = self.state.current_project
@@ -266,118 +227,6 @@ class CompileView(BaseView):
             done=done,
         )
 
-    # ---------------- device profiles ----------------
-    def _populate_profiles(self, select_codename: str = "") -> None:
-        self.profile_combo.blockSignals(True)
-        self.profile_combo.clear()
-        self.profile_combo.addItem(self.t("profiles.none"), "")
-        for profile in self.state.device_profiles.list_profiles():
-            self.profile_combo.addItem(profile.display_name(), profile.codename)
-        index = 0
-        if select_codename:
-            found = self.profile_combo.findData(select_codename)
-            if found >= 0:
-                index = found
-        self.profile_combo.setCurrentIndex(index)
-        self.profile_combo.blockSignals(False)
-        self._on_profile_changed()
-
-    def _selected_codename(self) -> str:
-        return str(self.profile_combo.currentData() or "") if hasattr(self, "profile_combo") else ""
-
-    def _on_profile_changed(self, *_args) -> None:
-        codename = self._selected_codename()
-        self._selected_profile = self.state.device_profiles.get_profile(codename) if codename else None
-        profile = self._selected_profile
-        if profile is None:
-            self.profile_info.setText("")
-        else:
-            limit = human_size(profile.super_size) if profile.super_size else self.t("profiles.unlimited")
-            self.profile_info.setText(
-                f"{profile.display_name()} · {profile.partition_scheme} · "
-                f"super ≤ {limit} · {', '.join(profile.dynamic_partitions)}"
-            )
-        self._update_super_validation()
-
-    def _update_super_validation(self) -> None:
-        if not hasattr(self, "super_validation"):
-            return
-        profile = getattr(self, "_selected_profile", None)
-        if profile is None:
-            self.super_validation.setText("")
-            return
-        mapping = _mapping(self.super_images)
-        sizes = self.state.device_profiles.sizes_of_paths(mapping)
-        validation = self.state.device_profiles.validate_sizes(profile, sizes)
-        if validation.used_bytes is None:
-            self.super_validation.setText(self.t("profiles.no_images"))
-            self.super_validation.setStyleSheet("")
-            return
-        limit_text = human_size(profile.super_size) if profile.super_size else self.t("profiles.unlimited")
-        text = f"{self.t('profiles.used')}: {human_size(validation.used_bytes)} / {limit_text}"
-        if validation.errors:
-            text += f" — {validation.errors[0]}"
-            self.super_validation.setStyleSheet(f"color: {theme.ERROR};")
-        elif validation.warnings:
-            text += f" — {validation.warnings[0]}"
-            self.super_validation.setStyleSheet(f"color: {theme.WARNING};")
-        else:
-            self.super_validation.setStyleSheet(f"color: {theme.SUCCESS};")
-        self.super_validation.setText(text)
-
-    def _import_profile(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(
-            self,
-            self.t("profiles.import"),
-            "",
-            "Profile/build.prop/lpdump (*.json *.prop *.txt);;All files (*)",
-        )
-        if not path:
-            return
-
-        def done(profile, error):
-            if error:
-                self.state.toast(str(error))
-                self.state.log(f"[ERRO] {error}", logging.ERROR)
-                return
-            self._populate_profiles(select_codename=profile.codename)
-            self.state.toast(f"{self.t('profiles.imported')}: {profile.display_name()}")
-
-        self.run_bg(self.state.device_profiles.import_dump_file, path, done=done)
-
-    def _build_super(self) -> None:
-        mapping = _mapping(self.super_images)
-        output = self.super_output.text().strip()
-        if not mapping:
-            self.state.toast(self.t("build.super_required"))
-            return
-        if not output:
-            self.state.toast(self.t("super.output_required"))
-            return
-        profile = self._selected_profile
-        if profile is not None:
-            sizes = self.state.device_profiles.sizes_of_paths(mapping)
-            validation = self.state.device_profiles.validate(profile, sizes)
-            if validation.errors:
-                answer = QMessageBox.question(
-                    self,
-                    self.t("profiles.title"),
-                    "\n".join(validation.errors)
-                    + "\n\n"
-                    + self.t("profiles.too_big_question"),
-                )
-                if answer != QMessageBox.StandardButton.Yes:
-                    return
-            elif validation.warnings:
-                self.super_status.setText("\n".join(validation.warnings))
-        self.state.set_status(self.t("build.building_super"))
-
-        def done(result, error):
-            if self.report_done(error, self.t("build.super_done")):
-                self.super_status.setText(f"{self.t('build.super_done')}: {result.get('output', output)}")
-
-        self.run_bg(self.state.builder.build_super, mapping, output, done=done)
-
     # =================================================================
     # Boot
     # =================================================================
@@ -388,17 +237,33 @@ class CompileView(BaseView):
         layout.setContentsMargins(8, 8, 8, 8)
         layout.setSpacing(6)
 
-        card = Card()
+        card = Card(padding=8)
         card.add(SectionHeader(t("boot.operations"), glyph="◈"))
+        boot_paths_row = QHBoxLayout()
+        boot_paths_row.setContentsMargins(0, 0, 0, 0)
+        boot_paths_row.setSpacing(8)
         self.boot_image = QLineEdit()
         self.boot_image.setPlaceholderText(t("boot.image"))
-        card.add(path_row(self.boot_image, lambda: self.browse_file(self.boot_image)))
+        boot_paths_row.addWidget(self.boot_image, 2)
+        browse_boot_image = theme.make_button("…", "tonal")
+        browse_boot_image.setFixedWidth(44)
+        browse_boot_image.clicked.connect(lambda _=False: self.browse_file(self.boot_image))
+        boot_paths_row.addWidget(browse_boot_image)
         self.boot_unpack = QLineEdit()
         self.boot_unpack.setPlaceholderText(t("boot.unpack_dir"))
-        card.add(path_row(self.boot_unpack, lambda: self.browse_dir(self.boot_unpack)))
+        boot_paths_row.addWidget(self.boot_unpack, 2)
+        browse_boot_unpack = theme.make_button("…", "tonal")
+        browse_boot_unpack.setFixedWidth(44)
+        browse_boot_unpack.clicked.connect(lambda _=False: self.browse_dir(self.boot_unpack))
+        boot_paths_row.addWidget(browse_boot_unpack)
         self.boot_output = QLineEdit()
         self.boot_output.setPlaceholderText(t("boot.output_image"))
-        card.add(path_row(self.boot_output, lambda: self.save_file(self.boot_output, file_filter="Images (*.img);;All files (*)")))
+        boot_paths_row.addWidget(self.boot_output, 2)
+        browse_boot_output = theme.make_button("…", "tonal")
+        browse_boot_output.setFixedWidth(44)
+        browse_boot_output.clicked.connect(lambda _=False: self.save_file(self.boot_output, file_filter="Images (*.img);;All files (*)"))
+        boot_paths_row.addWidget(browse_boot_output)
+        card.add_layout(boot_paths_row)
 
         buttons = QHBoxLayout()
         unpack = theme.make_button(t("boot.unpack"), "filled", "⇩")
@@ -407,62 +272,94 @@ class CompileView(BaseView):
         repack.clicked.connect(self._boot_repack)
         patch = theme.make_button(t("boot.patch_verity"), "outlined", "⚙")
         patch.clicked.connect(self._boot_patch)
-        buttons.addWidget(unpack)
-        buttons.addWidget(repack)
-        buttons.addWidget(patch)
+        for button in (unpack, repack, patch):
+            button.setFixedHeight(32)
+            buttons.addWidget(button)
         buttons.addStretch(1)
         card.add_layout(buttons)
         self.boot_status = muted("")
         card.add(self.boot_status)
         layout.addWidget(card)
 
-        fstab_card = Card()
+        fstab_card = Card(padding=8)
         fstab_card.add(SectionHeader("fstab", t("boot.hint"), glyph="≡"))
         self.fstab_list = QListWidget()
-        self.fstab_list.setMinimumHeight(120)
+        self.fstab_list.setMinimumHeight(96)
         fstab_card.add(self.fstab_list)
         find = theme.make_button(t("common.refresh"), "outlined", "⌕")
+        find.setFixedHeight(32)
         find.clicked.connect(self._find_fstabs)
         fstab_card.add(find)
-        self.boot_result = read_only_text(120)
+        self.boot_result = read_only_text(96)
         fstab_card.add(self.boot_result)
         layout.addWidget(fstab_card)
+        layout.addStretch(1)
+        return page
 
-        avb_card = Card()
+    def _build_avb_tab(self) -> QWidget:
+        t = self.t
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setSpacing(6)
+
+        avb_card = Card(padding=8)
         avb_card.add(SectionHeader(t("avb.title"), glyph="◆"))
+
+        avb_main_row = QHBoxLayout()
+        avb_main_row.setContentsMargins(0, 0, 0, 0)
+        avb_main_row.setSpacing(8)
+
         self.avb_image = QLineEdit()
         self.avb_image.setPlaceholderText(t("avb.image"))
-        avb_card.add(path_row(self.avb_image, lambda: self.browse_file(self.avb_image)))
+        avb_main_row.addWidget(self.avb_image, 2)
+        browse_avb_image = theme.make_button("…", "tonal")
+        browse_avb_image.setFixedWidth(44)
+        browse_avb_image.clicked.connect(lambda _=False: self.browse_file(self.avb_image))
+        avb_main_row.addWidget(browse_avb_image)
 
-        avb_row = QHBoxLayout()
-        avb_row.addWidget(QLabel(t("avb.partition")))
         self.avb_partition = QLineEdit("boot")
-        self.avb_partition.setFixedWidth(130)
-        avb_row.addWidget(self.avb_partition)
-        avb_row.addWidget(QLabel(t("avb.key")))
+        self.avb_partition.setFixedWidth(110)
+        self.avb_partition.setToolTip(t("avb.partition"))
+        avb_main_row.addWidget(self.avb_partition)
+
         self.avb_key = QComboBox()
         self.avb_key.currentIndexChanged.connect(lambda *_a: self._update_avb_gauge())
-        avb_row.addWidget(self.avb_key, 1)
-        avb_row.addWidget(QLabel(t("avb.rollback")))
+        self.avb_key.setToolTip(t("avb.key"))
+        avb_main_row.addWidget(self.avb_key, 1)
+
         self.avb_rollback = QSpinBox()
         self.avb_rollback.setRange(0, 2147483647)
-        self.avb_rollback.setFixedWidth(120)
-        avb_row.addWidget(self.avb_rollback)
-        avb_card.add_layout(avb_row)
+        self.avb_rollback.setFixedWidth(96)
+        self.avb_rollback.setToolTip(t("avb.rollback"))
+        avb_main_row.addWidget(self.avb_rollback)
 
-        self.avb_disable_verification = QCheckBox(t("avb.disable_verification"))
+        avb_card.add_layout(avb_main_row)
+
+        avb_flags_row = QHBoxLayout()
+        avb_flags_row.setContentsMargins(0, 0, 0, 0)
+        avb_flags_row.setSpacing(12)
+        self.avb_disable_verification = QCheckBox("flag1 · verificação")
         self.avb_disable_verification.setChecked(True)
         self.avb_disable_verification.toggled.connect(lambda *_a: self._update_avb_gauge())
-        avb_card.add(self.avb_disable_verification)
-        self.avb_disable_hashtree = QCheckBox(t("avb.disable_hashtree"))
+        self.avb_disable_verification.setToolTip(t("avb.disable_verification"))
+        self.avb_disable_verification.setStyleSheet("font-size: 11px;")
+        avb_flags_row.addWidget(self.avb_disable_verification)
+        self.avb_disable_hashtree = QCheckBox("flag2 · hashtree")
         self.avb_disable_hashtree.toggled.connect(lambda *_a: self._update_avb_gauge())
-        avb_card.add(self.avb_disable_hashtree)
+        self.avb_disable_hashtree.setToolTip(t("avb.disable_hashtree"))
+        self.avb_disable_hashtree.setStyleSheet("font-size: 11px;")
+        avb_flags_row.addWidget(self.avb_disable_hashtree)
+        avb_flags_row.addStretch(1)
+        avb_card.add_layout(avb_flags_row)
 
         self.avb_output = QLineEdit()
         self.avb_output.setPlaceholderText(t("avb.output"))
         avb_card.add(path_row(self.avb_output, lambda: self.save_file(self.avb_output, file_filter="Images (*.img);;All files (*)")))
 
         avb_buttons = QHBoxLayout()
+        avb_buttons.setContentsMargins(0, 0, 0, 0)
+        avb_buttons.setSpacing(8)
         avb_info = theme.make_button(t("avb.info"), "outlined", "⌕")
         avb_info.clicked.connect(self._avb_info)
         avb_make = theme.make_button(t("avb.make_vbmeta"), "filled", "⚿")
@@ -472,12 +369,13 @@ class CompileView(BaseView):
         avb_tree = theme.make_button(t("avb.hashtree_footer"), "tonal", "🌳")
         avb_tree.clicked.connect(self._avb_hashtree_footer)
         for btn in (avb_info, avb_make, avb_hash, avb_tree):
+            btn.setFixedHeight(30)
             avb_buttons.addWidget(btn)
         avb_buttons.addStretch(1)
         avb_card.add_layout(avb_buttons)
         self.avb_gauge = CircularHudGauge("AVB2 STATUS", "—", "--", 0, "#A855F7")
         avb_card.add(self.avb_gauge)
-        self.avb_result = read_only_text(90)
+        self.avb_result = read_only_text(72)
         avb_card.add(self.avb_result)
         avb_card.add(hint(t("avb.hint")))
         layout.addWidget(avb_card)
@@ -670,7 +568,6 @@ class CompileView(BaseView):
         self.tar_output.setText(str(project.output_dir / "MalumaKitchenIceCream.tar"))
         self.image_source.setText(str(project.work_dir / "system"))
         self.image_output.setText(str(project.output_dir / "system.new.img"))
-        self.super_output.setText(str(project.output_dir / "super.new.img"))
         self.boot_unpack.setText(str(project.work_dir / "boot_unpacked"))
         self.boot_output.setText(str(project.output_dir / "new-boot.img"))
         self.avb_output.setText(str(project.output_dir / "vbmeta.img"))

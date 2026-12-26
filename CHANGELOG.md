@@ -3,6 +3,26 @@
 Todas as mudanças notáveis do MALUMA KITCHEN ICECREAM. Formato inspirado em
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
+## [1.0.2] - 2026-12-26
+
+### Adicionado
+- **Tema oficial Tactical Aerospace / Amber Cockpit** (`ui_qt/theme_tactical_aerospace.qss`):
+  paleta escura tática com acento âmbar `#FFB800`, superfícies `#07080A/#0E1015`,
+  bordas `#222732` e status verde/vermelho/azul (`#22C55E/#EF4444/#38BDF8`).
+- Medidores HUD (`CircularHudGauge`) e matriz visual do `super.img`
+  (`SuperMatrixVisualizer`) com paleta dinâmica: no Tactical Aerospace assumem
+  automaticamente âmbar/verde/vermelho conforme estado.
+
+### Alterado
+- Tema Tactical Aerospace definido como tema padrão da interface (v1.0.2).
+- Seletores de tema (Configurações e barra superior) atualizados para o tema Tactical Aerospace.
+- Traduções adicionadas para `theme.tactical_aerospace` em `pt_BR`, `en_US` e `es_ES`.
+- Banner do projeto atualizado para o estilo Tactical Aerospace (`.github/assets/maluma-kitchen-icecream-banner.svg`).
+- Versão do projeto atualizada para `1.0.2`.
+
+### Removido
+- Temas antigos removidos da seleção da interface (CRB Slate, Material 3 Expressive, Cyberpunk Neon HUD).
+
 ## [Não lançado]
 
 ### Adicionado

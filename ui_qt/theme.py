@@ -236,10 +236,40 @@ def cyber_qss() -> str:
 
 
 # ---------------------------------------------------------------------------
-# Theme selection (CRB Slate Dark is the default; Material/Cyber optional)
+# Tactical Aerospace / Amber Cockpit (v1.0.2)
 # ---------------------------------------------------------------------------
-THEME_MODES = ("crb", "material", "cyber")
-THEME_LABEL_KEYS = {"crb": "theme.crb", "material": "theme.material", "cyber": "theme.cyber"}
+_TACTICAL_QSS_PATH = Path(__file__).with_name("theme_tactical_aerospace.qss")
+
+TACTICAL_TOKENS: dict[str, str] = {
+    "surface": "#07080A",
+    "on_surface": "#E5E7EB",
+    "surface_container_lowest": "#050608",
+    "surface_container": "#0E1015",
+    "surface_container_high": "#151922",
+    "primary": "#FFB800",
+    "on_primary": "#07080A",
+    "inverse_surface": "#12151C",
+    "inverse_on_surface": "#F3F4F6",
+    "on_surface_variant": "#9CA3AF",
+    "error": "#EF4444",
+    "success": "#22C55E",
+    "warning": "#FFB800",
+    "info": "#38BDF8",
+}
+
+
+def tactical_qss() -> str:
+    """Load the literal Tactical Aerospace / Amber Cockpit stylesheet."""
+    return _read_qss("theme_tactical_aerospace.qss", _TACTICAL_QSS_PATH) or app_qss()
+
+
+# ---------------------------------------------------------------------------
+# Theme selection (Tactical Aerospace is the only theme)
+# ---------------------------------------------------------------------------
+THEME_MODES = ("tactical_aerospace",)
+THEME_LABEL_KEYS = {
+    "tactical_aerospace": "theme.tactical_aerospace",
+}
 
 
 def _ui_settings():
@@ -249,29 +279,22 @@ def _ui_settings():
 
 
 def theme_mode() -> str:
-    """Return the persisted skin id (``crb`` by default)."""
-    try:
-        settings = _ui_settings()
-        mode = str(settings.value("ui/theme", "crb", type=str) or "crb")
-        if mode not in THEME_MODES:
-            mode = "cyber" if bool(settings.value("ui/cyber_hud", False, type=bool)) else "crb"
-        return mode
-    except Exception:
-        return "crb"
+    """Return the active skin id (Tactical Aerospace only)."""
+    return "tactical_aerospace"
 
 
 def is_cyber_enabled() -> bool:
-    """Backwards-compatible helper (True only for the Cyber HUD skin)."""
-    return theme_mode() == "cyber"
+    """Backwards-compatible helper (legacy)."""
+    return False
 
 
-def set_theme(app: QApplication, mode: str) -> None:
-    """Persist the skin choice and re-apply it live."""
-    mode = mode if mode in THEME_MODES else "crb"
+def set_theme(app: QApplication, mode: str = "tactical_aerospace") -> None:
+    """Persist/apply Tactical Aerospace (only supported theme)."""
+    mode = "tactical_aerospace"
     try:
         settings = _ui_settings()
         settings.setValue("ui/theme", mode)
-        settings.setValue("ui/cyber_hud", mode == "cyber")
+        settings.setValue("ui/cyber_hud", False)
     except Exception:
         pass
     apply_theme(app, mode=mode)
@@ -279,7 +302,7 @@ def set_theme(app: QApplication, mode: str) -> None:
 
 def set_cyber_enabled(app: QApplication, enabled: bool) -> None:
     """Backwards-compatible toggle used by older settings code."""
-    set_theme(app, "cyber" if enabled else "material")
+    set_theme(app, "tactical_aerospace")
 
 
 def theme_label_key(mode: Optional[str] = None) -> str:
@@ -288,16 +311,11 @@ def theme_label_key(mode: Optional[str] = None) -> str:
 
 def current_tokens(mode: Optional[str] = None) -> dict[str, str]:
     """Colour tokens of the active skin (for inline/HTML styling)."""
-    mode = mode or theme_mode()
-    if mode == "crb":
-        return CRB_TOKENS
-    if mode == "cyber":
-        return CYBER_TOKENS
-    return palette_tokens()
+    return TACTICAL_TOKENS
 
 
 def accent_color() -> str:
-    return current_tokens().get("primary", CRB_PRIMARY)
+    return current_tokens().get("primary", "#FFB800")
 
 
 # ---------------------------------------------------------------------------
@@ -420,32 +438,17 @@ def _apply_palette(app: QApplication, tokens: dict[str, str]) -> None:
 
 
 def apply_theme(app: QApplication, cyber: Optional[bool] = None, mode: Optional[str] = None) -> None:
-    """Apply fonts, palette and stylesheet. Idempotent.
+    """Apply Tactical Aerospace theme. Idempotent.
 
-    ``mode`` selects ``crb`` (default), ``material`` or ``cyber``. The legacy
-    ``cyber`` boolean is still accepted so older callers keep working.
+    Legacy ``mode``/``cyber`` args are accepted for compatibility but ignored.
     """
-    if mode is None:
-        if cyber is True:
-            mode = "cyber"
-        elif cyber is False:
-            mode = "material" if theme_mode() == "cyber" else theme_mode()
-        else:
-            mode = theme_mode()
-    mode = mode if mode in THEME_MODES else "crb"
-
     try:
         app.setStyle("Fusion")
     except Exception:
         pass
     app.setFont(font(10))
-    _apply_palette(app, current_tokens(mode))
-    if mode == "cyber":
-        raw_qss = cyber_qss()
-    elif mode == "material":
-        raw_qss = app_qss()
-    else:
-        raw_qss = crb_qss()
+    _apply_palette(app, TACTICAL_TOKENS)
+    raw_qss = tactical_qss()
     if _SCALE_MANAGER is not None:
         _SCALE_MANAGER.set_base_stylesheet(raw_qss)
     else:

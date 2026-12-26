@@ -567,5 +567,6 @@
   "dt.opt_kernel_dt": "Extraer Kernel Device Tree (DTB/DTS de boot/dtbo)",
   "dt.opt_twrp_tree": "Generar TWRP Device Tree (twrpdtgen)",
   "dt.opt_twrp_hint": "Usa recovery.img (o boot.img en dispositivos A/B) del dump; requiere cpio en Linux.",
-  "dt.open_twrp_out": "Abrir output/twrp"
+  "dt.open_twrp_out": "Abrir output/twrp",
+  "theme.tactical_aerospace": "Tactical Aerospace (Cabina Ámbar)"
 }

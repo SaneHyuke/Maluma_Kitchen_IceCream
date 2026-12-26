@@ -1,9 +1,11 @@
-"""Widgets HUD Cyberpunk Neon: medidores circulares e matriz visual do super.img.
+"""Widgets HUD: medidores circulares e matriz visual do super.img.
 
-``CircularHudGauge`` desenha um anel neon via QPainter.
+``CircularHudGauge`` desenha um anel via QPainter.
 ``SuperMatrixVisualizer`` desenha a barra segmentada proporcional das partições
-dynamicas — alimentada com dados reais via :meth:`SuperMatrixVisualizer.set_data`
-(ex.: saida de ``SuperManager.inspect()``), sem valores fixos de exemplo.
+dinâmicas — alimentada com dados reais via :meth:`SuperMatrixVisualizer.set_data`
+(ex.: saída de ``SuperManager.inspect()``), sem valores fixos de exemplo.
+
+As cores se adaptam ao tema ativo (Tactical Aerospace usa âmbar/verde/vermelho).
 """
 from __future__ import annotations
 
@@ -14,8 +16,21 @@ from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
-# Cores neon por particao dinamica (sem sufixo de slot _a/_b).
-PARTITION_COLORS = {
+
+def _active_theme_mode() -> str:
+    try:
+        from . import theme as _theme
+        return _theme.theme_mode()
+    except Exception:
+        return "tactical_aerospace"
+
+
+def _is_tactical() -> bool:
+    return _active_theme_mode() == "tactical_aerospace"
+
+
+# Paletas por tema
+_CYBER_PARTITION_COLORS = {
     "system": "#00F0FF",
     "vendor": "#0EA5E9",
     "product": "#A855F7",
@@ -26,8 +41,36 @@ PARTITION_COLORS = {
     "vendor_boot": "#FDE68A",
     "dtbo": "#2DD4BF",
 }
+_TACTICAL_PARTITION_COLORS = {
+    "system": "#FFB800",
+    "vendor": "#22C55E",
+    "product": "#38BDF8",
+    "system_ext": "#F59E0B",
+    "odm": "#EF4444",
+    "odm_dlkm": "#EF4444",
+    "system_dlkm": "#D97706",
+    "vendor_dlkm": "#16A34A",
+    "userdata": "#9CA3AF",
+    "boot": "#FFB800",
+    "vendor_boot": "#FCD34D",
+    "dtbo": "#38BDF8",
+}
+
+# Cores padrão (compatibilidade): usam tactical quando ativo.
+PARTITION_COLORS = _TACTICAL_PARTITION_COLORS
 FREE_SPACE_COLOR = "#1B2B3C"
-DEFAULT_COLOR = "#38BDF8"
+DEFAULT_COLOR = "#FFB800"
+
+
+def _free_space_color() -> str:
+    return "#232933" if _is_tactical() else "#1B2B3C"
+
+
+def partition_color(name: str) -> str:
+    key = re.sub(r"_[ab]$", "", name.strip().lower())
+    if _is_tactical():
+        return _TACTICAL_PARTITION_COLORS.get(key, "#FFB800")
+    return _CYBER_PARTITION_COLORS.get(key, "#38BDF8")
 
 
 def partition_color(name: str) -> str:
@@ -45,7 +88,7 @@ def _human(size: int) -> str:
 
 
 class CircularHudGauge(QWidget):
-    """Medidor circular neon estilo HUD (ex.: 68% Super Capacity / 24/24 Binaries)."""
+    """Medidor circular estilo HUD (ex.: 68% Super Capacity / 24/24 Binaries)."""
 
     def __init__(
         self,
@@ -61,10 +104,22 @@ class CircularHudGauge(QWidget):
         self.subtitle = subtitle
         self.center_text = center_text
         self.percent = max(0, min(100, int(percent)))
-        self.accent = QColor(accent_hex)
+        self._accent_hex = accent_hex
+        self.accent = QColor(self._resolve_accent())
         self.setMinimumHeight(82)
         self.setMaximumHeight(160)
         self._refresh_min_width()
+        self.setMinimumWidth(320)
+
+    def _resolve_accent(self) -> str:
+        if _is_tactical():
+            # Tactical Aerospace: verde (ok) / âmbar (atenção) / vermelho (alerta)
+            if self.percent >= 80:
+                return "#22C55E"
+            if self.percent >= 40:
+                return "#FFB800"
+            return "#EF4444"
+        return self._accent_hex
 
     def _refresh_min_width(self) -> None:
         """Garante largura suficiente para título/subtítulo na fonte atual."""
@@ -86,6 +141,7 @@ class CircularHudGauge(QWidget):
         self.center_text = center_text
         if subtitle is not None:
             self.subtitle = subtitle
+        self.accent = QColor(self._resolve_accent())
         self._refresh_min_width()
         self.update()
 
@@ -93,14 +149,20 @@ class CircularHudGauge(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.Antialiasing)
 
+        tactical = _is_tactical()
+        bg_ring = "#2A2F38" if tactical else "#162C40"
+        text_color = "#F3F4F6" if tactical else "#E6F4FF"
+        sub_color = "#9CA3AF" if tactical else "#7A94B0"
+
         # Escala com o zoom/fonte do app (self.font() herda a fonte global).
         base_pt = self.font().pointSize() or 10
         scale = base_pt / 10.0
         ring_size = max(40, round(62 * scale))
-        ring_rect = QRectF(8, (self.height() - ring_size) / 2, ring_size, ring_size)
+        left_margin = 12
+        ring_rect = QRectF(left_margin, (self.height() - ring_size) / 2, ring_size, ring_size)
 
         pen_width = max(3, round(6 * scale))
-        bg_pen = QPen(QColor("#162C40"), pen_width)
+        bg_pen = QPen(QColor(bg_ring), pen_width)
         bg_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
         painter.setPen(bg_pen)
         painter.drawArc(ring_rect, 0, 360 * 16)
@@ -111,15 +173,15 @@ class CircularHudGauge(QWidget):
         span = int(-360 * (self.percent / 100.0) * 16)
         painter.drawArc(ring_rect, 90 * 16, span)
 
-        painter.setPen(QColor("#E6F4FF"))
+        painter.setPen(QColor(text_color))
         font = QFont("JetBrains Mono", max(7, base_pt))
         font.setWeight(QFont.Weight.Bold)
         painter.setFont(font)
         painter.drawText(ring_rect, Qt.AlignmentFlag.AlignCenter, self.center_text)
 
-        text_x = ring_size + 20
+        text_x = left_margin + ring_size + 16
         cy = self.height() / 2
-        avail = max(10, self.width() - text_x - 8)
+        avail = max(10, self.width() - text_x - 12)
         painter.setPen(self.accent)
         title_font = QFont("JetBrains Mono", max(7, base_pt))
         title_font.setWeight(QFont.Weight.Bold)
@@ -129,7 +191,7 @@ class CircularHudGauge(QWidget):
         )
         painter.drawText(text_x, cy - round(6 * scale), title_text)
 
-        painter.setPen(QColor("#7A94B0"))
+        painter.setPen(QColor(sub_color))
         sub_font = QFont("JetBrains Mono", max(6, base_pt - 1))
         painter.setFont(sub_font)
         sub_text = QFontMetrics(sub_font).elidedText(
@@ -154,8 +216,9 @@ class _MatrixBarCanvas(QWidget):
         painter.setRenderHint(QPainter.Antialiasing)
         total = sum(size for _label, size, _color in self.blocks)
         base_pt = self.font().pointSize() or 10
+        tactical = _is_tactical()
         if total <= 0:
-            painter.setPen(QColor("#6B88A6"))
+            painter.setPen(QColor("#9CA3AF" if tactical else "#6B88A6"))
             painter.setFont(QFont("JetBrains Mono", max(7, base_pt)))
             painter.drawText(
                 self.rect(), Qt.AlignmentFlag.AlignCenter,
@@ -166,18 +229,19 @@ class _MatrixBarCanvas(QWidget):
         total_w = max(self.width() - 4, 1)
         h = self.height() - 4
         x = 2.0
+        free_color = _free_space_color()
         for label, size, color_hex in self.blocks:
             w = max(10.0, total_w * (size / total))
             if x + w > self.width() - 2:
                 w = max(8.0, (self.width() - 2) - x)
             rect = QRectF(x, 2, max(w - 3, 2), h)
             fill = QColor(color_hex)
-            fill.setAlpha(55 if color_hex != FREE_SPACE_COLOR else 110)
+            fill.setAlpha(60 if color_hex != free_color else 110)
             painter.setBrush(fill)
             painter.setPen(QPen(QColor(color_hex), 1.3))
             painter.drawRoundedRect(rect, 4, 4)
             if w > 72 * (base_pt / 10.0):
-                painter.setPen(QColor("#E6F4FF"))
+                painter.setPen(QColor("#F3F4F6" if tactical else "#E6F4FF"))
                 font = QFont("JetBrains Mono", max(6, base_pt - 2))
                 font.setWeight(QFont.Weight.Bold)
                 painter.setFont(font)
@@ -241,7 +305,7 @@ class SuperMatrixVisualizer(QFrame):
         total = int(total_bytes) if total_bytes else used
         free = max(total - used, 0)
         if total > 0 and free > 0:
-            blocks.append(("FREE SPACE", free, FREE_SPACE_COLOR))
+            blocks.append(("FREE SPACE", free, _free_space_color()))
         self._blocks = blocks
         self.bar_canvas.set_blocks(blocks)
         if meta_text:

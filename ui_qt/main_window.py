@@ -296,7 +296,7 @@ class MainWindow(QMainWindow):
         title.setObjectName("CrbTitle")
         title.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         title_col.addWidget(title)
-        version = QLabel(f"v{VERSION} · CRB Slate")
+        version = QLabel(f"v{VERSION} · Tactical Aerospace")
         version.setObjectName("CrbVersion")
         version.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         title_col.addWidget(version)
@@ -381,7 +381,7 @@ class MainWindow(QMainWindow):
             self.state.set_locale(str(code))
 
     def _quick_theme(self, index: int) -> None:
-        mode = str(self.theme_combo.itemData(index) or "crb")
+        mode = "tactical_aerospace"
         app = QApplication.instance()
         if app is not None:
             theme.set_theme(app, mode)

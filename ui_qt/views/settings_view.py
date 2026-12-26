@@ -68,12 +68,8 @@ class SettingsView(BaseView):
         theme_card = Card()
         theme_card.add(SectionHeader(t("settings.theme_section"), glyph="◈"))
         self.theme_combo = QComboBox()
-        self.theme_combo.addItem(t("theme.crb"), "crb")
-        self.theme_combo.addItem(t("theme.material"), "material")
-        self.theme_combo.addItem(t("theme.cyber"), "cyber")
-        mode = theme.theme_mode()
-        index = self.theme_combo.findData(mode)
-        self.theme_combo.setCurrentIndex(max(0, index))
+        self.theme_combo.addItem(t("theme.tactical_aerospace"), "tactical_aerospace")
+        self.theme_combo.setCurrentIndex(0)
         self.theme_combo.setFixedWidth(260)
         self.theme_combo.activated.connect(self._change_theme)
         theme_card.add(self.theme_combo)
@@ -311,7 +307,7 @@ class SettingsView(BaseView):
         self.refresh_binaries()
 
     def _change_theme(self, _index: int = 0) -> None:
-        mode = str(self.theme_combo.currentData() or "crb")
+        mode = "tactical_aerospace"
         app = QApplication.instance()
         if app is not None:
             theme.set_theme(app, mode)

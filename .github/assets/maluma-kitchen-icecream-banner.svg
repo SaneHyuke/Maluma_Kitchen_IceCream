@@ -1,86 +1,139 @@
-<svg width="850" height="260" viewBox="0 0 850 260" xmlns="http://www.w3.org/2000/svg">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320">
   <defs>
-    <!-- Background gradient -->
-    <linearGradient id="bgGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#0B0F17;stop-opacity:1" />
-      <stop offset="50%" style="stop-color:#111827;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#0B0F17;stop-opacity:1" />
-    </linearGradient>
-    
-    <!-- Material 3 Expressive gradient (mint) -->
-    <linearGradient id="mintGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" style="stop-color:#52DFB0;stop-opacity:0.8" />
-      <stop offset="100%" style="stop-color:#3BC19B;stop-opacity:0.6" />
-    </linearGradient>
-    
-    <!-- Cyberpunk cyan gradient -->
-    <linearGradient id="cyanGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" style="stop-color:#00F0FF;stop-opacity:0.7" />
-      <stop offset="100%" style="stop-color:#00D0DD;stop-opacity:0.5" />
-    </linearGradient>
-    
-    <!-- Cyberpunk purple gradient -->
-    <linearGradient id="purpleGradient" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" style="stop-color:#A855F7;stop-opacity:0.6" />
-      <stop offset="100%" style="stop-color:#8B5CF6;stop-opacity:0.4" />
-    </linearGradient>
-    
-    <!-- Glow filter -->
-    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
-      <feMerge>
-        <feMergeNode in="coloredBlur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-    
-    <!-- Subtle grid pattern -->
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#52DFB0" stroke-width="0.5" opacity="0.1"/>
+    <!-- Grade Técnica Fina -->
+    <pattern id="small-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+      <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#FFB800" stroke-width="0.5" stroke-opacity="0.08"/>
     </pattern>
+    <!-- Grade Técnica Principal -->
+    <pattern id="tech-grid" width="100" height="100" patternUnits="userSpaceOnUse">
+      <rect width="100" height="100" fill="url(#small-grid)"/>
+      <path d="M 100 0 L 0 0 0 100" fill="none" stroke="#FFB800" stroke-width="0.8" stroke-opacity="0.18"/>
+    </pattern>
+    <!-- Brilho Âmbar Sutil -->
+    <radialGradient id="amber-spot" cx="25%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#FFB800" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#07080A" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Gradiente da Barra de Progresso -->
+    <linearGradient id="amber-bar" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#D97706"/>
+      <stop offset="100%" stop-color="#FFB800"/>
+    </linearGradient>
   </defs>
-  
-  <!-- Background -->
-  <rect width="850" height="260" fill="url(#bgGradient)" rx="12" ry="12"/>
-  
-  <!-- Subtle grid overlay -->
-  <rect width="850" height="260" fill="url(#grid)" rx="12" ry="12" opacity="0.3"/>
-  
-  <!-- Decorative accent lines -->
-  <path d="M 0 180 Q 200 160 425 170 T 850 165" stroke="url(#mintGradient)" stroke-width="2" fill="none" opacity="0.4"/>
-  <path d="M 0 200 Q 250 185 425 195 T 850 190" stroke="url(#cyanGradient)" stroke-width="1.5" fill="none" opacity="0.3"/>
-  <path d="M 0 220 Q 150 210 425 215 T 850 210" stroke="url(#purpleGradient)" stroke-width="1" fill="none" opacity="0.25"/>
-  
-  <!-- Decorative accent bars on sides -->
-  <rect x="0" y="0" width="4" height="260" fill="url(#mintGradient)" opacity="0.6" rx="2"/>
-  <rect x="846" y="0" width="4" height="260" fill="url(#cyanGradient)" opacity="0.6" rx="2"/>
-  
-  <!-- Main title -->
-  <text x="425" y="100" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-weight="800" font-size="42" fill="#52DFB0" filter="url(#glow)">
-    MALUMA KITCHEN ICECREAM
+
+  <!-- Fundo Preto Fosco -->
+  <rect width="1200" height="320" fill="#07080A"/>
+  <rect width="1200" height="320" fill="url(#tech-grid)"/>
+  <rect width="1200" height="320" fill="url(#amber-spot)"/>
+
+  <!-- Moldura Tática Chanfrada (HUD Frame) -->
+  <path d="M 28 24 H 260 L 288 46 H 1172 V 274 L 1148 296 H 28 Z"
+        fill="#0C0E12" fill-opacity="0.78" stroke="#262C3A" stroke-width="1.5"/>
+  <path d="M 28 24 H 260 L 288 46 H 1172"
+        fill="none" stroke="#FFB800" stroke-width="2"/>
+
+  <!-- Cantoneiras Táticas -->
+  <path d="M 18 14 H 52 M 18 14 V 48" stroke="#FFB800" stroke-width="2.5" fill="none"/>
+  <path d="M 1182 306 H 1148 M 1182 306 V 272" stroke="#FFB800" stroke-width="2.5" fill="none"/>
+
+  <!-- Barra Superior de Telemetria -->
+  <text x="54" y="40" fill="#FFB800" font-family="monospace" font-size="11" font-weight="bold" letter-spacing="2">
+    SYS // ANDROID ROM ENGINEERING WORKBENCH
   </text>
-  
-  <!-- Subtitle -->
-  <text x="425" y="140" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-weight="500" font-size="18" fill="#E5E7EB">
-    Multiplatform Android ROM Kitchen • Python 3.11+ &amp; PySide6
+  <text x="1146" y="37" fill="#9CA3AF" font-family="monospace" font-size="11" text-anchor="end" letter-spacing="1.5">
+    REV: v1.0.2 | UI: TACTICAL AEROSPACE
   </text>
-  
-  <!-- Divider line -->
-  <line x1="200" y1="155" x2="650" y2="155" stroke="#52DFB0" stroke-width="1" opacity="0.4"/>
-  
-  <!-- Technical highlights footer -->
-  <text x="425" y="185" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-weight="400" font-size="13" fill="#9CA3AF">
-    Windows • Linux (.deb / Portable) • Android
+
+  <!-- Emblema Geométrico Esquerdo (Núcleo / Partições) -->
+  <g transform="translate(135, 168)">
+    <!-- Anel Externo Tracejado -->
+    <circle cx="0" cy="0" r="68" fill="none" stroke="#FFB800" stroke-width="1.5" stroke-dasharray="10 6" stroke-opacity="0.55"/>
+    <circle cx="0" cy="0" r="56" fill="#090B0E" stroke="#2D3545" stroke-width="1.5"/>
+    <!-- Hexágono Interno -->
+    <polygon points="0,-38 33,-19 33,19 0,38 -33,19 -33,-19"
+             fill="rgba(255,184,0,0.10)" stroke="#FFB800" stroke-width="2"/>
+    <!-- Mira Central -->
+    <line x1="-14" y1="0" x2="14" y2="0" stroke="#FFB800" stroke-width="1.5"/>
+    <line x1="0" y1="-14" x2="0" y2="14" stroke="#FFB800" stroke-width="1.5"/>
+    <circle cx="0" cy="0" r="5" fill="#FFB800"/>
+    <!-- Indicadores de Eixo -->
+    <text x="0" y="-76" fill="#FFB800" font-family="monospace" font-size="9" text-anchor="middle">AVB2</text>
+    <text x="0" y="83" fill="#22C55E" font-family="monospace" font-size="9" text-anchor="middle">READY</text>
+  </g>
+
+  <!-- Título Principal e Subtítulo -->
+  <text x="242" y="138" fill="#F9FAFB" font-family="'Segoe UI', Inter, Arial, sans-serif" font-size="44" font-weight="800" letter-spacing="1.5">
+    MALUMA KITCHEN
   </text>
-  
-  <text x="425" y="205" text-anchor="middle" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif" font-weight="400" font-size="13" fill="#9CA3AF">
-    EROFS • EXT4 • F2FS • Super.img • AVB2
+  <text x="244" y="182" fill="#FFB800" font-family="monospace" font-size="26" font-weight="700" letter-spacing="5">
+    ICECREAM // v1.0.2
   </text>
-  
-  <!-- Small accent dots -->
-  <circle cx="425" cy="230" r="3" fill="#52DFB0" opacity="0.8"/>
-  <circle cx="440" cy="230" r="2" fill="#00F0FF" opacity="0.7"/>
-  <circle cx="452" cy="230" r="2" fill="#A855F7" opacity="0.6"/>
-  <circle cx="410" cy="230" r="2" fill="#00F0FF" opacity="0.7"/>
-  <circle cx="398" cy="230" r="2" fill="#A855F7" opacity="0.6"/>
+
+  <!-- Linha Divisória Técnica -->
+  <line x1="244" y1="200" x2="770" y2="200" stroke="#262C3A" stroke-width="1.5"/>
+  <rect x="244" y="198" width="90" height="4" fill="#FFB800"/>
+
+  <!-- Tags de Sistemas de Arquivos e Plataformas -->
+  <g font-family="monospace" font-size="12" font-weight="bold">
+    <rect x="244" y="218" width="76" height="26" rx="3" fill="#131720" stroke="#FFB800" stroke-width="1"/>
+    <text x="282" y="235" fill="#FFB800" text-anchor="middle">EROFS</text>
+
+    <rect x="330" y="218" width="68" height="26" rx="3" fill="#131720" stroke="#38BDF8" stroke-width="1"/>
+    <text x="364" y="235" fill="#38BDF8" text-anchor="middle">EXT4</text>
+
+    <rect x="408" y="218" width="68" height="26" rx="3" fill="#131720" stroke="#22C55E" stroke-width="1"/>
+    <text x="442" y="235" fill="#22C55E" text-anchor="middle">F2FS</text>
+
+    <rect x="486" y="218" width="112" height="26" rx="3" fill="#131720" stroke="#4B5563" stroke-width="1"/>
+    <text x="542" y="235" fill="#E5E7EB" text-anchor="middle">SUPER.IMG</text>
+
+    <rect x="608" y="218" width="162" height="26" rx="3" fill="#131720" stroke="#4B5563" stroke-width="1"/>
+    <text x="689" y="235" fill="#9CA3AF" text-anchor="middle">WIN • LINUX • APK</text>
+  </g>
+
+  <!-- Painel Direito de Telemetria (Cockpit Status) -->
+  <g transform="translate(820, 74)">
+    <rect x="0" y="0" width="326" height="196" rx="4" fill="#090B0E" stroke="#222732" stroke-width="1.5"/>
+    <rect x="0" y="0" width="326" height="26" rx="4" fill="#12151C"/>
+    <text x="12" y="17" fill="#FFB800" font-family="monospace" font-size="11" font-weight="bold">
+      TELEMETRY // SUBSYSTEMS
+    </text>
+    <circle cx="310" cy="13" r="4" fill="#22C55E"/>
+
+    <!-- Linha 1: Super Partition -->
+    <text x="14" y="48" fill="#9CA3AF" font-family="monospace" font-size="11">SUPER ALLOCATION</text>
+    <text x="312" y="48" fill="#FFB800" font-family="monospace" font-size="11" text-anchor="end">84.2%</text>
+    <rect x="14" y="55" width="298" height="8" rx="2" fill="#161A22"/>
+    <rect x="14" y="55" width="250" height="8" rx="2" fill="url(#amber-bar)"/>
+
+    <!-- Linha 2: AVB2 & VBMETA -->
+    <text x="14" y="88" fill="#9CA3AF" font-family="monospace" font-size="11">AVB2 / VBMETA SIGN</text>
+    <text x="312" y="88" fill="#22C55E" font-family="monospace" font-size="11" text-anchor="end">VERIFIED</text>
+    <rect x="14" y="95" width="298" height="8" rx="2" fill="#161A22"/>
+    <rect x="14" y="95" width="298" height="8" rx="2" fill="#22C55E"/>
+
+    <!-- Matriz de Partições -->
+    <text x="14" y="126" fill="#9CA3AF" font-family="monospace" font-size="10">DYNAMIC PARTITIONS</text>
+    <g font-family="monospace" font-size="10" text-anchor="middle">
+      <rect x="14" y="134" width="68" height="22" rx="2" fill="rgba(255,184,0,0.15)" stroke="#FFB800" stroke-width="0.8"/>
+      <text x="48" y="148" fill="#FFB800">system</text>
+
+      <rect x="90" y="134" width="68" height="22" rx="2" fill="rgba(255,184,0,0.15)" stroke="#FFB800" stroke-width="0.8"/>
+      <text x="124" y="148" fill="#FFB800">vendor</text>
+
+      <rect x="166" y="134" width="68" height="22" rx="2" fill="rgba(56,189,248,0.12)" stroke="#38BDF8" stroke-width="0.8"/>
+      <text x="200" y="148" fill="#38BDF8">product</text>
+
+      <rect x="242" y="134" width="70" height="22" rx="2" fill="rgba(34,197,94,0.12)" stroke="#22C55E" stroke-width="0.8"/>
+      <text x="277" y="148" fill="#22C55E">odm_dlkm</text>
+    </g>
+
+    <!-- Rodapé do Painel -->
+    <text x="14" y="182" fill="#6B7280" font-family="monospace" font-size="10">
+      ENGINE: PYTHON 3.11+ / PYSIDE6
+    </text>
+    <text x="312" y="182" fill="#FFB800" font-family="monospace" font-size="10" text-anchor="end">
+      ONLINE
+    </text>
+  </g>
 </svg>
